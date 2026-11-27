@@ -9,7 +9,8 @@ import pytest
 from fastapi.testclient import TestClient
 from sqlmodel import Session, select
 
-from app import crud
+from app.application import identity
+from app.application.dispatch import commands as assignment_service
 from app.core.config import settings
 from app.core.db import engine
 from app.core.seed import (
@@ -21,16 +22,11 @@ from app.core.seed import (
     seed_vs1_demo_data,
 )
 from app.main import app
-from app.models import (
-    Assignment,
-    AuditLog,
-    Comment,
-    Notification,
-    Team,
-    Ticket,
-    User,
-)
-from app.services import assignments as assignment_service
+from app.models.activity import AuditLog, Notification
+from app.models.assignments import Assignment
+from app.models.identity import User
+from app.models.teams import Team
+from app.models.tickets import Comment, Ticket
 
 
 @pytest.fixture()
@@ -76,7 +72,7 @@ def _team(session: Session) -> Team:
 
 
 def _user(session: Session, email: str) -> User:
-    user = crud.get_user_by_email(session=session, email=email)
+    user = identity.get_user_by_email(session=session, email=email)
     assert user is not None
     return user
 
@@ -134,10 +130,7 @@ def test_vs4_current_handler_rejects_assignment(
     dispatched = _dispatch(client, ticket_id=ticket["id"], handler_id=handler_id)
 
     response = client.post(
-        (
-            f"{settings.API_V1_STR}/assignments/"
-            f"{dispatched['assignment']['id']}/reject"
-        ),
+        (f"{settings.API_V1_STR}/assignments/{dispatched['assignment']['id']}/reject"),
         headers={
             **_handler_headers(client),
             "Idempotency-Key": _idempotency_key(),
@@ -247,10 +240,7 @@ def test_vs4_redispatch_from_in_progress_returns_ticket_to_assigned(
         handler_id=first_handler_id,
     )
     accepted = client.post(
-        (
-            f"{settings.API_V1_STR}/assignments/"
-            f"{first['assignment']['id']}/accept"
-        ),
+        (f"{settings.API_V1_STR}/assignments/{first['assignment']['id']}/accept"),
         headers={**handler_headers, "Idempotency-Key": _idempotency_key()},
         json={
             "expected_ticket_version": 2,
@@ -354,10 +344,7 @@ def test_vs4_superseded_assignee_cannot_accept_or_complete(
     assert redispatch.status_code == 201, redispatch.text
 
     accept = client.post(
-        (
-            f"{settings.API_V1_STR}/assignments/"
-            f"{first['assignment']['id']}/accept"
-        ),
+        (f"{settings.API_V1_STR}/assignments/{first['assignment']['id']}/accept"),
         headers={
             **_handler_headers(client),
             "Idempotency-Key": _idempotency_key(),
@@ -371,10 +358,7 @@ def test_vs4_superseded_assignee_cannot_accept_or_complete(
     assert accept.json()["error"]["code"] == "ASSIGNMENT_SUPERSEDED"
 
     complete = client.post(
-        (
-            f"{settings.API_V1_STR}/assignments/"
-            f"{first['assignment']['id']}/complete"
-        ),
+        (f"{settings.API_V1_STR}/assignments/{first['assignment']['id']}/complete"),
         headers={
             **_handler_headers(client),
             "Idempotency-Key": _idempotency_key(),
@@ -454,9 +438,7 @@ def test_vs4_redispatch_guards_duplicate_reason_and_expected_assignment(
         },
     )
     assert missing_assignment_version.status_code == 422
-    assert (
-        missing_assignment_version.json()["error"]["code"] == "VALIDATION_ERROR"
-    )
+    assert missing_assignment_version.json()["error"]["code"] == "VALIDATION_ERROR"
 
     with Session(engine) as session:
         ticket_row = session.get(Ticket, uuid.UUID(str(ticket["id"])))
@@ -545,10 +527,7 @@ def test_vs4_reject_and_reopen_missing_reason_use_stable_codes(
         handler_id=handler_id,
     )
     reject = client.post(
-        (
-            f"{settings.API_V1_STR}/assignments/"
-            f"{dispatched['assignment']['id']}/reject"
-        ),
+        (f"{settings.API_V1_STR}/assignments/{dispatched['assignment']['id']}/reject"),
         headers={**handler_headers, "Idempotency-Key": _idempotency_key()},
         json={
             "expected_ticket_version": 2,
@@ -709,9 +688,7 @@ def test_vs4_comment_and_close_concurrently_only_one_wins(
         assert ticket_row is not None
 
         comments = session.exec(
-            select(Comment).where(
-                Comment.ticket_id == uuid.UUID(str(ticket["id"]))
-            )
+            select(Comment).where(Comment.ticket_id == uuid.UUID(str(ticket["id"])))
         ).all()
         assert not (ticket_row.status == "CLOSED" and comments)
 
@@ -847,9 +824,7 @@ def test_vs4_reopen_permissions_and_history_preservation(
         headers=_submitter_headers(client),
     )
     assert history.status_code == 200
-    assert [item["id"] for item in history.json()["items"]] == [
-        str(assignment_id)
-    ]
+    assert [item["id"] for item in history.json()["items"]] == [str(assignment_id)]
     assert history.json()["items"][0]["status"] == "COMPLETED"
 
 
@@ -858,12 +833,10 @@ def test_vs4_openapi_adds_exception_actions_without_auto_dispatch(
 ) -> None:
     spec = client.get(f"{settings.API_V1_STR}/openapi.json").json()
     assert (
-        f"{settings.API_V1_STR}/assignments/{{assignment_id}}/reject"
-        in spec["paths"]
+        f"{settings.API_V1_STR}/assignments/{{assignment_id}}/reject" in spec["paths"]
     )
     assert (
-        f"{settings.API_V1_STR}/tickets/{{ticket_id}}/actions/reopen"
-        in spec["paths"]
+        f"{settings.API_V1_STR}/tickets/{{ticket_id}}/actions/reopen" in spec["paths"]
     )
     dispatch_schema = spec["components"]["schemas"]["ManualDispatchRequest"]
     assert dispatch_schema["properties"]["mode"]["const"] == "MANUAL"

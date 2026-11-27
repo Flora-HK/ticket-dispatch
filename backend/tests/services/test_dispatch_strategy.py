@@ -3,7 +3,7 @@
 import uuid
 from datetime import UTC, datetime
 
-from app.services.dispatch_strategy import (
+from app.application.dispatch.strategy import (
     DispatchCandidateData,
     LeastOpenTicketStrategy,
     ManualDispatchStrategy,

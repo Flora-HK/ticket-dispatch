@@ -5,28 +5,28 @@ from typing import Annotated
 from fastapi import APIRouter, Depends, Query, status
 
 from app.api.deps import (
-    ActorContext,
     CurrentActor,
     IdempotencyKey,
     SessionDep,
     require_roles,
 )
-from app.models import (
+from app.application import tickets as ticket_service
+from app.application.activity import read_ticket_timeline
+from app.application.context import ActorContext
+from app.application.dispatch import (
+    close_ticket as close_ticket_service,
+)
+from app.application.dispatch import reopen_ticket as reopen_ticket_service
+from app.schemas.activity import TimelineEventPage
+from app.schemas.assignments import TicketMutationResponse
+from app.schemas.tickets import (
     CloseTicketRequest,
     ReopenTicketRequest,
     TicketCreateRequest,
     TicketDetailPublic,
-    TicketMutationResponse,
     TicketPage,
     TicketUpdateRequest,
-    TimelineEventPage,
 )
-from app.services import tickets as ticket_service
-from app.services.activity import read_ticket_timeline
-from app.services.assignments import (
-    close_ticket as close_ticket_service,
-)
-from app.services.assignments import reopen_ticket as reopen_ticket_service
 
 router = APIRouter(prefix="/tickets", tags=["tickets"])
 

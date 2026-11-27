@@ -357,10 +357,12 @@ ticket-dispatch/
 ├── backend/
 │   ├── app/
 │   │   ├── api/routes/       # FastAPI 路由与 HTTP 契约
-│   │   ├── services/         # 工单、派发、治理、幂等和查询用例
+│   │   ├── application/      # 身份、派发、工单、治理、查询和幂等用例
+│   │   ├── services/         # 旧导入路径的短期兼容外观
 │   │   ├── core/             # 配置、安全、数据库、错误与种子
 │   │   ├── alembic/          # PostgreSQL 迁移
-│   │   ├── models.py         # SQLModel 与公开 API 模型
+│   │   ├── models/           # SQLModel 表、约束和稳定领域枚举
+│   │   ├── schemas/          # API 请求、响应、分页和错误模型
 │   │   └── main.py           # FastAPI 应用装配
 │   └── tests/
 │       ├── api/routes/       # 权限、契约、状态机和并发测试
@@ -421,7 +423,7 @@ Playwright 需要 PostgreSQL、FastAPI 和可用的演示数据。当前仓库�
 
 | 范围                    | 结果                               |
 | ----------------------- | ---------------------------------- |
-| 后端 pytest             | 161 passed                         |
+| 后端 pytest             | 172 passed                         |
 | 前端 Vitest             | 29 passed                          |
 | Playwright              | 74 passed，5 intentionally skipped |
 | axe serious / critical  | 0                                  |

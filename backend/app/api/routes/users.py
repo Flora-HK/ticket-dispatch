@@ -2,29 +2,29 @@ import uuid
 
 from fastapi import APIRouter, Depends
 
-from app import crud
 from app.api.deps import (
     CurrentActor,
     IdempotencyKey,
     SessionDep,
     get_current_admin,
 )
-from app.models import (
-    RoleSetReplaceRequest,
-    User,
-    UserAdminUpdateRequest,
-    UserCreateRequest,
-    UserPage,
-    UserPublic,
-    UserSelfUpdateRequest,
-)
-from app.services.governance import (
+from app.application.governance import (
     admin_update_user,
     create_managed_user,
     list_users,
     read_user,
     replace_user_roles,
     update_current_user,
+)
+from app.application.identity import to_user_public
+from app.models.identity import User
+from app.schemas.identity import (
+    RoleSetReplaceRequest,
+    UserAdminUpdateRequest,
+    UserCreateRequest,
+    UserPage,
+    UserPublic,
+    UserSelfUpdateRequest,
 )
 
 router = APIRouter(prefix="/users", tags=["users"])
@@ -95,7 +95,7 @@ def read_user_me(session: SessionDep, current_actor: CurrentActor) -> UserPublic
     """
     Get current user.
     """
-    return crud.to_user_public(session=session, user=current_actor.user)
+    return to_user_public(session=session, user=current_actor.user)
 
 
 @router.get("/{user_id}", response_model=UserPublic)

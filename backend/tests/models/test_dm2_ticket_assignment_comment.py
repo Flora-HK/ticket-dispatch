@@ -8,12 +8,16 @@ import sqlalchemy as sa
 from sqlalchemy.exc import IntegrityError
 from sqlmodel import Session, select
 
-from app import crud
-from app.models import Assignment, Comment, Team, Ticket, User, UserCreate
+from app.application import identity, organization
+from app.models.assignments import Assignment
+from app.models.identity import User
+from app.models.teams import Team
+from app.models.tickets import Comment, Ticket
+from app.schemas.identity import UserCreate
 
 
 def _create_user(session: Session, email: str = "dm2@example.com") -> User:
-    return crud.create_user(
+    return identity.create_user(
         session=session,
         user_create=UserCreate(email=email, password="changethis-password"),
     )
@@ -73,7 +77,7 @@ def _create_assignment(
 
 def test_dm2_ticket_defaults_and_has_no_assignee_field(clean_db: Session) -> None:
     submitter = _create_user(clean_db)
-    team = crud.create_team(session=clean_db, name="账号与权限")
+    team = organization.create_team(session=clean_db, name="账号与权限")
 
     ticket = _create_ticket(clean_db, submitter=submitter, team=team)
 
@@ -84,7 +88,7 @@ def test_dm2_ticket_defaults_and_has_no_assignee_field(clean_db: Session) -> Non
 
 def test_dm2_ticket_status_check_rejects_unknown_status(clean_db: Session) -> None:
     submitter = _create_user(clean_db)
-    team = crud.create_team(session=clean_db, name="账号与权限")
+    team = organization.create_team(session=clean_db, name="账号与权限")
     clean_db.add(
         Ticket(
             team_id=team.id,
@@ -104,7 +108,7 @@ def test_dm2_only_one_active_assignment_is_allowed(clean_db: Session) -> None:
     submitter = _create_user(clean_db, "submitter@example.com")
     handler = _create_user(clean_db, "handler@example.com")
     dispatcher = _create_user(clean_db, "dispatcher@example.com")
-    team = crud.create_team(session=clean_db, name="账号与权限")
+    team = organization.create_team(session=clean_db, name="账号与权限")
     ticket = _create_ticket(clean_db, submitter=submitter, team=team)
     _create_assignment(
         clean_db,
@@ -140,7 +144,7 @@ def test_dm2_terminal_assignments_can_coexist_as_history(clean_db: Session) -> N
     submitter = _create_user(clean_db, "submitter@example.com")
     handler = _create_user(clean_db, "handler@example.com")
     dispatcher = _create_user(clean_db, "dispatcher@example.com")
-    team = crud.create_team(session=clean_db, name="硬件支持")
+    team = organization.create_team(session=clean_db, name="硬件支持")
     ticket = _create_ticket(clean_db, submitter=submitter, team=team)
 
     rejected = _create_assignment(
@@ -171,7 +175,7 @@ def test_dm2_rejected_and_superseded_require_reason(clean_db: Session) -> None:
     submitter = _create_user(clean_db, "submitter@example.com")
     handler = _create_user(clean_db, "handler@example.com")
     dispatcher = _create_user(clean_db, "dispatcher@example.com")
-    team = crud.create_team(session=clean_db, name="网络支持")
+    team = organization.create_team(session=clean_db, name="网络支持")
     ticket = _create_ticket(clean_db, submitter=submitter, team=team)
 
     for status in ("REJECTED", "SUPERSEDED"):
@@ -211,7 +215,7 @@ def test_dm2_completed_requires_note_and_finished_at(clean_db: Session) -> None:
     submitter = _create_user(clean_db, "submitter@example.com")
     handler = _create_user(clean_db, "handler@example.com")
     dispatcher = _create_user(clean_db, "dispatcher@example.com")
-    team = crud.create_team(session=clean_db, name="终端支持")
+    team = organization.create_team(session=clean_db, name="终端支持")
     ticket = _create_ticket(clean_db, submitter=submitter, team=team)
 
     invalid_cases = (
@@ -252,7 +256,7 @@ def test_dm2_assignment_enums_are_database_constrained(clean_db: Session) -> Non
     submitter = _create_user(clean_db, "submitter@example.com")
     handler = _create_user(clean_db, "handler@example.com")
     dispatcher = _create_user(clean_db, "dispatcher@example.com")
-    team = crud.create_team(session=clean_db, name="办公软件")
+    team = organization.create_team(session=clean_db, name="办公软件")
     ticket = _create_ticket(clean_db, submitter=submitter, team=team)
 
     invalid_cases = (
@@ -281,7 +285,7 @@ def test_dm2_assignment_enums_are_database_constrained(clean_db: Session) -> Non
 
 def test_dm2_comment_rejects_blank_and_oversized_body(clean_db: Session) -> None:
     submitter = _create_user(clean_db, "submitter@example.com")
-    team = crud.create_team(session=clean_db, name="账号与权限")
+    team = organization.create_team(session=clean_db, name="账号与权限")
     ticket = _create_ticket(clean_db, submitter=submitter, team=team)
 
     for body in ("   ", "x" * 5001):
@@ -305,7 +309,7 @@ def test_dm2_business_history_fks_block_parent_deletion(clean_db: Session) -> No
     submitter = _create_user(clean_db, "submitter@example.com")
     handler = _create_user(clean_db, "handler@example.com")
     dispatcher = _create_user(clean_db, "dispatcher@example.com")
-    team = crud.create_team(session=clean_db, name="身份认证")
+    team = organization.create_team(session=clean_db, name="身份认证")
     ticket = _create_ticket(clean_db, submitter=submitter, team=team)
     _create_assignment(
         clean_db,
@@ -337,7 +341,7 @@ def test_dm2_assignment_accepts_foreign_keys_and_json_summary(clean_db: Session)
     submitter = _create_user(clean_db, "submitter@example.com")
     handler = _create_user(clean_db, "handler@example.com")
     dispatcher = _create_user(clean_db, "dispatcher@example.com")
-    team = crud.create_team(session=clean_db, name="网络支持")
+    team = organization.create_team(session=clean_db, name="网络支持")
     ticket = _create_ticket(clean_db, submitter=submitter, team=team)
 
     assignment = Assignment(
@@ -364,7 +368,7 @@ def test_dm2_unknown_foreign_keys_are_rejected(clean_db: Session) -> None:
     submitter = _create_user(clean_db)
     handler = _create_user(clean_db, "handler@example.com")
     dispatcher = _create_user(clean_db, "dispatcher@example.com")
-    team = crud.create_team(session=clean_db, name="未知引用")
+    team = organization.create_team(session=clean_db, name="未知引用")
 
     clean_db.add(
         Ticket(

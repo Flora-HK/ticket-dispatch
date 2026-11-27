@@ -4,13 +4,22 @@ from typing import Annotated
 from fastapi import APIRouter, Depends, Query, status
 
 from app.api.deps import (
-    ActorContext,
     CurrentActor,
     IdempotencyKey,
     SessionDep,
     require_roles,
 )
-from app.models import (
+from app.application.context import ActorContext
+from app.application.dispatch import (
+    accept_assignment,
+    complete_assignment,
+    read_active_assignment,
+    read_assignment_page,
+    read_dispatch_candidates,
+    reject_assignment,
+)
+from app.application.dispatch import dispatch_ticket as dispatch_ticket_service
+from app.schemas.assignments import (
     AcceptAssignmentRequest,
     ActiveAssignmentResponse,
     AssignmentPage,
@@ -21,15 +30,6 @@ from app.models import (
     RejectAssignmentRequest,
     TicketMutationResponse,
 )
-from app.services.assignments import (
-    accept_assignment,
-    complete_assignment,
-    read_active_assignment,
-    read_assignment_page,
-    read_dispatch_candidates,
-    reject_assignment,
-)
-from app.services.assignments import dispatch_ticket as dispatch_ticket_service
 
 router = APIRouter(tags=["assignments"])
 

@@ -4,8 +4,8 @@ from datetime import datetime
 from fastapi import APIRouter, Query
 
 from app.api.deps import CurrentActor, SessionDep
-from app.models import NotificationPage, NotificationPublic
-from app.services.activity import read_notification, read_notification_page
+from app.application.activity import read_notification, read_notification_page
+from app.schemas.activity import NotificationPage, NotificationPublic
 
 router = APIRouter(prefix="/notifications", tags=["notifications"])
 

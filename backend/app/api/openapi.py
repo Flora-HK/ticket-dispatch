@@ -1,6 +1,6 @@
 from typing import Any
 
-from app.models import ErrorResponse
+from app.schemas.common import ErrorResponse
 
 
 def _error_response(description: str) -> dict[str, Any]:

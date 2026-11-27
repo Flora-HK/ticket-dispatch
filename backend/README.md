@@ -8,13 +8,15 @@ FastAPI 后端负责认证、RBAC、工单状态机、派发策略、PostgreSQL 
 
 | 路径              | 职责                                               |
 | ----------------- | -------------------------------------------------- |
-| `app/api/routes/` | HTTP 路由、依赖注入、状态码和 OpenAPI 响应         |
-| `app/api/deps.py` | JWT、ActorContext、幂等键和角色依赖                |
-| `app/services/`   | 创建、派发、接受、拒绝、完成、关闭、重开和治理用例 |
-| `app/core/`       | 配置、数据库、安全、统一错误、初始化和演示数据     |
-| `app/models.py`   | SQLModel、请求/响应模型、枚举与数据库约束          |
-| `app/alembic/`    | PostgreSQL 迁移和 AuditLog 不可变 Trigger          |
-| `tests/`          | API、模型、迁移、并发、事务和 OpenAPI 契约测试     |
+| `app/api/routes/`  | HTTP 路由、依赖注入、状态码和 OpenAPI 响应         |
+| `app/api/deps.py`  | HTTP 认证依赖、幂等键和角色依赖装配                |
+| `app/application/` | ActorContext、Token 解析和可跨传输层复用的身份用例 |
+| `app/services/`    | 旧 Service 导入路径的短期兼容外观                  |
+| `app/core/`        | 配置、数据库、安全、统一错误、初始化和演示数据     |
+| `app/models/`      | SQLModel 表、约束、索引和稳定领域枚举              |
+| `app/schemas/`     | API 请求、响应、分页和错误模型                     |
+| `app/alembic/`     | PostgreSQL 迁移和 AuditLog 不可变 Trigger          |
+| `tests/`           | API、模型、迁移、架构边界、并发和 OpenAPI 测试     |
 
 ## 本地运行
 

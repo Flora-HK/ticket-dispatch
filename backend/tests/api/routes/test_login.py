@@ -4,7 +4,7 @@ from sqlmodel import Session
 
 from app.core.config import settings
 from app.core.security import get_password_hash, verify_password
-from app.models import User
+from app.models.identity import User
 from tests.utils.utils import random_email, random_lower_string
 
 

@@ -1,8 +1,20 @@
 from sqlmodel import Session, select
 
-from app import crud
+from app.application.identity import (
+    create_user,
+    ensure_user_role,
+    get_user_by_email,
+    update_user,
+)
+from app.application.organization import (
+    create_team,
+    create_team_membership,
+    get_team_by_name,
+)
 from app.core.config import settings
-from app.models import Team, TeamMembership, User, UserCreate, UserUpdate
+from app.models.identity import User
+from app.models.teams import Team, TeamMembership
+from app.schemas.identity import UserCreate, UserUpdate
 
 # 开发种子仅用于本地演示和自动化测试；真实人员账号仍由管理员创建。
 VS1_DEMO_PASSWORD = "changethis-password"
@@ -18,9 +30,9 @@ def _ensure_demo_user(
     email: str,
     full_name: str,
 ) -> User:
-    user = crud.get_user_by_email(session=session, email=email)
+    user = get_user_by_email(session=session, email=email)
     if user is None:
-        return crud.create_user(
+        return create_user(
             session=session,
             user_create=UserCreate(
                 email=email,
@@ -29,7 +41,7 @@ def _ensure_demo_user(
             ),
         )
     # 幂等重跑时恢复固定本地密码，避免旧开发库无法用种子凭据登录。
-    return crud.update_user(
+    return update_user(
         session=session,
         db_user=user,
         user_in=UserUpdate(password=VS1_DEMO_PASSWORD),
@@ -37,22 +49,22 @@ def _ensure_demo_user(
 
 
 def _ensure_active_team(*, session: Session, name: str) -> Team:
-    team = crud.get_team_by_name(session=session, name=name)
+    team = get_team_by_name(session=session, name=name)
     if team is not None and team.is_active:
         return team
-    return crud.create_team(session=session, name=name)
+    return create_team(session=session, name=name)
 
 
 def seed_vs1_demo_data(session: Session) -> None:
     """幂等创建 VS1 所需的四类角色、Team 与两名可派发处理人。"""
 
-    admin = crud.get_user_by_email(
+    admin = get_user_by_email(
         session=session,
         email=settings.FIRST_SUPERUSER,
     )
     if admin is None:
         raise RuntimeError("first administrator must be initialized before seeding")
-    crud.ensure_user_role(session=session, user_id=admin.id, role_code="ADMIN")
+    ensure_user_role(session=session, user_id=admin.id, role_code="ADMIN")
 
     team = _ensure_active_team(session=session, name=VS1_TEAM_NAME)
 
@@ -61,7 +73,7 @@ def seed_vs1_demo_data(session: Session) -> None:
         email=VS1_SUBMITTER_EMAIL,
         full_name="测试提交人",
     )
-    crud.ensure_user_role(
+    ensure_user_role(
         session=session,
         user_id=submitter.id,
         role_code="SUBMITTER",
@@ -72,7 +84,7 @@ def seed_vs1_demo_data(session: Session) -> None:
         email=VS1_DISPATCHER_EMAIL,
         full_name="测试派单员",
     )
-    crud.ensure_user_role(
+    ensure_user_role(
         session=session,
         user_id=dispatcher.id,
         role_code="DISPATCHER",
@@ -84,7 +96,7 @@ def seed_vs1_demo_data(session: Session) -> None:
             email=email,
             full_name=f"测试处理人 {index}",
         )
-        crud.ensure_user_role(
+        ensure_user_role(
             session=session,
             user_id=handler.id,
             role_code="HANDLER",
@@ -96,7 +108,7 @@ def seed_vs1_demo_data(session: Session) -> None:
             )
         ).first()
         if membership is None:
-            crud.create_team_membership(
+            create_team_membership(
                 session=session,
                 team_id=team.id,
                 user_id=handler.id,

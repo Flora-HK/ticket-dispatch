@@ -1,8 +1,9 @@
 from sqlmodel import Session, create_engine, select
 
-from app import crud
+from app.application.identity import create_user, ensure_user_role
 from app.core.config import settings
-from app.models import User, UserCreate
+from app.models.identity import User
+from app.schemas.identity import UserCreate
 
 database_timeout_options = " ".join(
     (
@@ -42,7 +43,7 @@ def init_db(session: Session) -> None:
             password=settings.FIRST_SUPERUSER_PASSWORD,
             is_superuser=True,
         )
-        user = crud.create_user(session=session, user_create=user_in)
+        user = create_user(session=session, user_create=user_in)
     # The first administrator is identified by an ADMIN role binding, not only by
     # the legacy is_superuser flag. This call is idempotent (unique constraint).
-    crud.ensure_user_role(session=session, user_id=user.id, role_code="ADMIN")
+    ensure_user_role(session=session, user_id=user.id, role_code="ADMIN")

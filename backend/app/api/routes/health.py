@@ -7,7 +7,7 @@ from app.api.deps import SessionDep
 from app.api.openapi import _error_response
 from app.core.config import settings
 from app.core.errors import APIError
-from app.models import HealthResponse
+from app.schemas.common import HealthResponse
 
 router = APIRouter(prefix="/health", tags=["health"])
 

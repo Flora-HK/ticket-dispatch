@@ -3,8 +3,8 @@ import uuid
 from fastapi import APIRouter, Query, status
 
 from app.api.deps import CurrentActor, IdempotencyKey, SessionDep
-from app.models import CommentCreateRequest, CommentPage, CommentPublic
-from app.services import tickets as ticket_service
+from app.application import tickets as ticket_service
+from app.schemas.tickets import CommentCreateRequest, CommentPage, CommentPublic
 
 router = APIRouter(tags=["comments"])
 

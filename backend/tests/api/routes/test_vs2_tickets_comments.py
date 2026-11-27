@@ -9,7 +9,7 @@ import pytest
 from fastapi.testclient import TestClient
 from sqlmodel import Session, select
 
-from app import crud
+from app.application import identity
 from app.core.config import settings
 from app.core.db import engine
 from app.core.seed import (
@@ -20,16 +20,13 @@ from app.core.seed import (
     VS1_TEAM_NAME,
     seed_vs1_demo_data,
 )
-from app.models import (
-    Assignment,
-    AuditLog,
-    Comment,
-    IdempotencyRecord,
-    Team,
-    Ticket,
-    User,
-    UserCreate,
-)
+from app.models.activity import AuditLog
+from app.models.assignments import Assignment
+from app.models.idempotency import IdempotencyRecord
+from app.models.identity import User
+from app.models.teams import Team
+from app.models.tickets import Comment, Ticket
+from app.schemas.identity import UserCreate
 
 
 @pytest.fixture()
@@ -86,7 +83,7 @@ def _team(session: Session) -> Team:
 
 
 def _user(session: Session, email: str) -> User:
-    user = crud.get_user_by_email(session=session, email=email)
+    user = identity.get_user_by_email(session=session, email=email)
     assert user is not None
     return user
 
@@ -168,7 +165,7 @@ def _create_user_with_roles(
     email: str,
     roles: tuple[str, ...],
 ) -> User:
-    user = crud.create_user(
+    user = identity.create_user(
         session=session,
         user_create=UserCreate(
             email=email,
@@ -177,7 +174,7 @@ def _create_user_with_roles(
         ),
     )
     for role in roles:
-        crud.ensure_user_role(session=session, user_id=user.id, role_code=role)
+        identity.ensure_user_role(session=session, user_id=user.id, role_code=role)
     return user
 
 

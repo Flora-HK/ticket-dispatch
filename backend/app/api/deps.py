@@ -1,20 +1,17 @@
 import uuid
 from collections.abc import Callable, Generator
-from dataclasses import dataclass
 from typing import Annotated
 
-import jwt
 from fastapi import Depends, Header, Request, status
 from fastapi.security import OAuth2PasswordBearer
-from jwt.exceptions import InvalidTokenError
-from pydantic import ValidationError
-from sqlmodel import Session, select
+from sqlmodel import Session
 
-from app.core import security
+from app.application.authentication import resolve_actor
+from app.application.context import ActorContext
 from app.core.config import settings
 from app.core.db import engine
 from app.core.errors import APIError
-from app.models import ROLE_CODES, TokenPayload, User, UserRole
+from app.models.identity import User
 
 reusable_oauth2 = OAuth2PasswordBearer(
     tokenUrl=f"{settings.API_V1_STR}/login/access-token",
@@ -77,79 +74,16 @@ def get_idempotency_key(
 IdempotencyKey = Annotated[str, Depends(get_idempotency_key)]
 
 
-@dataclass(frozen=True, slots=True)
-class ActorContext:
-    """一次请求的认证上下文；角色只来自数据库，不信任 JWT 内权限。"""
-
-    user: User
-    roles: frozenset[str]
-    request_id: str
-
-    @property
-    def user_id(self) -> uuid.UUID:
-        return self.user.id
-
-    def has_any_role(self, required_roles: tuple[str, ...]) -> bool:
-        return bool(self.roles.intersection(required_roles))
-
-
 def get_current_actor(
     request: Request,
     session: SessionDep,
     token: TokenDep,
 ) -> ActorContext:
-    """解析 JWT、加载用户和最新角色，并返回统一的 ActorContext。"""
+    """API 层只负责从 Request 提取请求标识，身份解析交给应用层。"""
 
-    if not token:
-        raise APIError(
-            status_code=status.HTTP_401_UNAUTHORIZED,
-            code="AUTH_REQUIRED",
-            message="Authentication is required.",
-            headers={"WWW-Authenticate": "Bearer"},
-        )
-
-    try:
-        payload = jwt.decode(
-            token,
-            settings.SECRET_KEY,
-            algorithms=[security.ALGORITHM],
-        )
-        token_data = TokenPayload(**payload)
-        if token_data.sub is None:
-            raise ValueError("missing token subject")
-        user_id = uuid.UUID(token_data.sub)
-    except (InvalidTokenError, ValidationError, TypeError, ValueError):
-        raise APIError(
-            status_code=status.HTTP_401_UNAUTHORIZED,
-            code="INVALID_TOKEN",
-            message="The access token is invalid or expired.",
-            headers={"WWW-Authenticate": "Bearer"},
-        )
-
-    user = session.get(User, user_id)
-    if user is None:
-        raise APIError(
-            status_code=status.HTTP_401_UNAUTHORIZED,
-            code="INVALID_TOKEN",
-            message="The access token is invalid or expired.",
-            headers={"WWW-Authenticate": "Bearer"},
-        )
-    if not user.is_active:
-        raise APIError(
-            status_code=status.HTTP_403_FORBIDDEN,
-            code="INACTIVE_USER",
-            message="The user account is inactive.",
-        )
-
-    stored_roles = set(
-        session.exec(
-            select(UserRole.role_code).where(UserRole.user_id == user.id)
-        ).all()
-    )
-    ordered_roles = tuple(role for role in ROLE_CODES if role in stored_roles)
-    return ActorContext(
-        user=user,
-        roles=frozenset(ordered_roles),
+    return resolve_actor(
+        session=session,
+        token=token,
         request_id=str(getattr(request.state, "request_id", uuid.uuid4())),
     )
 

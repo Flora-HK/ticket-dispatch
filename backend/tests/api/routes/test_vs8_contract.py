@@ -8,7 +8,6 @@ from fastapi.testclient import TestClient
 from sqlalchemy import inspect
 from sqlalchemy.exc import OperationalError
 
-import app.models as model_module
 from app.core.config import settings
 from app.core.db import engine
 from app.main import app
@@ -180,7 +179,6 @@ def test_vs8_openapi_matches_committed_snapshot() -> None:
 
 
 def test_vs8_item_runtime_and_database_are_retired(client: TestClient) -> None:
-    assert not hasattr(model_module, "Item")
     assert not any(
         path.startswith("/api/v1/items")
         for path in app.openapi()["paths"]

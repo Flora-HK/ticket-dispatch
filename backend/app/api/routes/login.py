@@ -4,12 +4,12 @@ from typing import Annotated
 from fastapi import APIRouter, Depends
 from fastapi.security import OAuth2PasswordRequestForm
 
-from app import crud
 from app.api.deps import SessionDep
+from app.application.identity import authenticate_user
 from app.core import security
 from app.core.config import settings
 from app.core.errors import APIError
-from app.models import TokenResponse
+from app.schemas.auth import TokenResponse
 
 router = APIRouter(tags=["auth"])
 
@@ -21,7 +21,7 @@ def login_access_token(
 ) -> TokenResponse:
     """OAuth2 密码登录只签发短期访问令牌，权限仍从数据库实时加载。"""
 
-    user = crud.authenticate(
+    user = authenticate_user(
         session=session,
         email=form_data.username,
         password=form_data.password,

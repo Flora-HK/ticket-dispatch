@@ -9,16 +9,23 @@ from sqlalchemy import and_, or_
 from sqlmodel import col, select
 
 from app.api.deps import (
-    ActorContext,
     CurrentActor,
     IdempotencyKey,
     SessionDep,
     get_current_admin,
     require_roles,
 )
+from app.application.context import ActorContext
+from app.application.governance import (
+    create_team_managed,
+    list_team_members,
+    remove_team_member,
+    update_team_managed,
+    upsert_team_member,
+)
 from app.core.errors import APIError
-from app.models import (
-    Team,
+from app.models.teams import Team
+from app.schemas.teams import (
     TeamCreateRequest,
     TeamMembershipMutationResponse,
     TeamMembershipPage,
@@ -26,13 +33,6 @@ from app.models import (
     TeamPage,
     TeamPublic,
     TeamUpdateRequest,
-)
-from app.services.governance import (
-    create_team_managed,
-    list_team_members,
-    remove_team_member,
-    update_team_managed,
-    upsert_team_member,
 )
 
 router = APIRouter(prefix="/teams", tags=["teams"])

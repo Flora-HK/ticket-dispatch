@@ -8,8 +8,9 @@ import pytest
 from fastapi.testclient import TestClient
 from sqlmodel import Session, select
 
-from app import crud
-from app.api.deps import ActorContext, require_roles
+from app.api.deps import require_roles
+from app.application import identity
+from app.application.context import ActorContext
 from app.core import security
 from app.core.config import settings
 from app.core.db import engine
@@ -21,7 +22,8 @@ from app.core.seed import (
     VS1_TEAM_NAME,
     seed_vs1_demo_data,
 )
-from app.models import Team, TeamMembership, User, UserRole
+from app.models.identity import User, UserRole
+from app.models.teams import Team, TeamMembership
 
 pytestmark = pytest.mark.usefixtures("vs1_seeded_db")
 
@@ -85,7 +87,7 @@ def test_vs1_expired_token_returns_401(
     client: TestClient,
 ) -> None:
     with Session(engine) as session:
-        user = crud.get_user_by_email(session=session, email=VS1_SUBMITTER_EMAIL)
+        user = identity.get_user_by_email(session=session, email=VS1_SUBMITTER_EMAIL)
         assert user is not None
         token = security.create_access_token(
             user.id,
@@ -105,7 +107,7 @@ def test_vs1_inactive_user_is_denied_before_write(
 ) -> None:
     headers = _login(client, VS1_SUBMITTER_EMAIL, VS1_DEMO_PASSWORD)
     with Session(engine) as session:
-        user = crud.get_user_by_email(session=session, email=VS1_SUBMITTER_EMAIL)
+        user = identity.get_user_by_email(session=session, email=VS1_SUBMITTER_EMAIL)
         assert user is not None
         user.is_active = False
         session.add(user)
@@ -124,7 +126,7 @@ def test_vs1_inactive_user_is_denied_before_write(
     assert response.json()["error"]["code"] == "INACTIVE_USER"
 
     with Session(engine) as session:
-        user = crud.get_user_by_email(session=session, email=VS1_SUBMITTER_EMAIL)
+        user = identity.get_user_by_email(session=session, email=VS1_SUBMITTER_EMAIL)
         assert user is not None
         assert user.full_name == original_name
         user.is_active = True
@@ -145,9 +147,9 @@ def test_vs1_roles_are_not_in_jwt_and_refresh_from_database(
     assert denied.json()["error"]["code"] == "ROLE_REQUIRED"
 
     with Session(engine) as session:
-        user = crud.get_user_by_email(session=session, email=VS1_HANDLER_EMAILS[0])
+        user = identity.get_user_by_email(session=session, email=VS1_HANDLER_EMAILS[0])
         assert user is not None
-        crud.ensure_user_role(session=session, user_id=user.id, role_code="ADMIN")
+        identity.ensure_user_role(session=session, user_id=user.id, role_code="ADMIN")
 
     # 同一个 JWT 不重新登录；下一次请求从数据库读取新增 ADMIN 角色。
     allowed = client.get(f"{settings.API_V1_STR}/users", headers=headers)
@@ -156,9 +158,9 @@ def test_vs1_roles_are_not_in_jwt_and_refresh_from_database(
     assert set(me.json()["roles"]) == {"ADMIN", "HANDLER"}
 
     with Session(engine) as session:
-        user = crud.get_user_by_email(session=session, email=VS1_HANDLER_EMAILS[0])
+        user = identity.get_user_by_email(session=session, email=VS1_HANDLER_EMAILS[0])
         assert user is not None
-        admin_role = crud.get_user_role(session=session, user_id=user.id, role_code="ADMIN")
+        admin_role = identity.get_user_role(session=session, user_id=user.id, role_code="ADMIN")
         assert admin_role is not None
         session.delete(admin_role)
         session.commit()
@@ -166,7 +168,7 @@ def test_vs1_roles_are_not_in_jwt_and_refresh_from_database(
 
 def test_vs1_require_roles_uses_union_of_multiple_roles() -> None:
     with Session(engine) as session:
-        user = crud.get_user_by_email(session=session, email=VS1_HANDLER_EMAILS[0])
+        user = identity.get_user_by_email(session=session, email=VS1_HANDLER_EMAILS[0])
         assert user is not None
         actor = ActorContext(
             user=user,

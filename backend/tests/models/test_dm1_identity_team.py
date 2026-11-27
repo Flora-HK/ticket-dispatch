@@ -11,14 +11,16 @@ import sqlalchemy as sa
 from sqlalchemy.exc import IntegrityError
 from sqlmodel import Session, select
 
-from app import crud
+from app.application import identity, organization
 from app.core.config import settings
 from app.core.db import init_db
-from app.models import Team, TeamMembership, User, UserCreate, UserRole
+from app.models.identity import User, UserRole
+from app.models.teams import Team, TeamMembership
+from app.schemas.identity import UserCreate
 
 
 def _create_user(session: Session, email: str = "alice@example.com") -> User:
-    return crud.create_user(
+    return identity.create_user(
         session=session,
         user_create=UserCreate(email=email, password="changethis-password"),
     )
@@ -31,8 +33,8 @@ def test_dm1_user_version_defaults_to_one(clean_db: Session) -> None:
 
 def test_dm1_user_accepts_multiple_roles(clean_db: Session) -> None:
     user = _create_user(clean_db, "multi@example.com")
-    crud.ensure_user_role(session=clean_db, user_id=user.id, role_code="HANDLER")
-    crud.ensure_user_role(session=clean_db, user_id=user.id, role_code="SUBMITTER")
+    identity.ensure_user_role(session=clean_db, user_id=user.id, role_code="HANDLER")
+    identity.ensure_user_role(session=clean_db, user_id=user.id, role_code="SUBMITTER")
 
     roles = clean_db.exec(select(UserRole).where(UserRole.user_id == user.id)).all()
     assert {role.role_code for role in roles} == {"HANDLER", "SUBMITTER"}
@@ -40,7 +42,7 @@ def test_dm1_user_accepts_multiple_roles(clean_db: Session) -> None:
 
 def test_dm1_duplicate_role_rejected_by_unique_constraint(clean_db: Session) -> None:
     user = _create_user(clean_db, "duplicate-role@example.com")
-    crud.ensure_user_role(session=clean_db, user_id=user.id, role_code="HANDLER")
+    identity.ensure_user_role(session=clean_db, user_id=user.id, role_code="HANDLER")
 
     clean_db.add(UserRole(user_id=user.id, role_code="HANDLER"))
     with pytest.raises(IntegrityError):
@@ -62,8 +64,8 @@ def test_dm1_role_code_check_rejects_unknown_role(clean_db: Session) -> None:
 
 def test_dm1_duplicate_team_membership_rejected(clean_db: Session) -> None:
     user = _create_user(clean_db, "member@example.com")
-    team = crud.create_team(session=clean_db, name="账号与权限")
-    crud.create_team_membership(session=clean_db, team_id=team.id, user_id=user.id)
+    team = organization.create_team(session=clean_db, name="账号与权限")
+    organization.create_team_membership(session=clean_db, team_id=team.id, user_id=user.id)
 
     clean_db.add(TeamMembership(team_id=team.id, user_id=user.id))
     with pytest.raises(IntegrityError):
@@ -77,19 +79,19 @@ def test_dm1_duplicate_team_membership_rejected(clean_db: Session) -> None:
 
 
 def test_dm1_team_name_is_unique_among_active_teams(clean_db: Session) -> None:
-    team = crud.create_team(session=clean_db, name="硬件支持")
+    team = organization.create_team(session=clean_db, name="硬件支持")
     assert team.version == 1
     assert team.is_active is True
 
     with pytest.raises(IntegrityError):
-        crud.create_team(session=clean_db, name="硬件支持")
+        organization.create_team(session=clean_db, name="硬件支持")
     clean_db.rollback()
 
     # A retired pool releases its name, so the name can be reused ...
     team.is_active = False
     clean_db.add(team)
     clean_db.commit()
-    replacement = crud.create_team(session=clean_db, name="硬件支持")
+    replacement = organization.create_team(session=clean_db, name="硬件支持")
     assert replacement.id != team.id
 
     # ... but two active Teams can never share one name.
@@ -104,9 +106,9 @@ def test_dm1_team_name_is_unique_among_active_teams(clean_db: Session) -> None:
 
 def test_dm1_deleting_user_cascades_roles_and_memberships(clean_db: Session) -> None:
     user = _create_user(clean_db, "cascade@example.com")
-    team = crud.create_team(session=clean_db, name="网络支持")
-    crud.ensure_user_role(session=clean_db, user_id=user.id, role_code="HANDLER")
-    crud.create_team_membership(session=clean_db, team_id=team.id, user_id=user.id)
+    team = organization.create_team(session=clean_db, name="网络支持")
+    identity.ensure_user_role(session=clean_db, user_id=user.id, role_code="HANDLER")
+    organization.create_team_membership(session=clean_db, team_id=team.id, user_id=user.id)
 
     clean_db.delete(user)
     clean_db.commit()

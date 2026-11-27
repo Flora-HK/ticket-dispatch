@@ -8,7 +8,7 @@ import pytest
 from fastapi.testclient import TestClient
 from sqlmodel import Session, select
 
-from app import crud
+from app.application import identity
 from app.core.config import settings
 from app.core.db import engine
 from app.core.seed import (
@@ -20,15 +20,11 @@ from app.core.seed import (
     seed_vs1_demo_data,
 )
 from app.main import app
-from app.models import (
-    Assignment,
-    AuditLog,
-    Notification,
-    Team,
-    TeamMembership,
-    Ticket,
-    User,
-)
+from app.models.activity import AuditLog, Notification
+from app.models.assignments import Assignment
+from app.models.identity import User
+from app.models.teams import Team, TeamMembership
+from app.models.tickets import Ticket
 
 
 @pytest.fixture()
@@ -70,7 +66,7 @@ def _team(session: Session) -> Team:
 
 
 def _user(session: Session, email: str) -> User:
-    user = crud.get_user_by_email(session=session, email=email)
+    user = identity.get_user_by_email(session=session, email=email)
     assert user is not None
     return user
 

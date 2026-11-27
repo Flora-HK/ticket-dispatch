@@ -4,9 +4,10 @@ from typing import Annotated
 
 from fastapi import APIRouter, Depends, Query
 
-from app.api.deps import ActorContext, SessionDep, require_roles
-from app.models import AuditLogPage
-from app.services.activity import read_audit_log_page
+from app.api.deps import SessionDep, require_roles
+from app.application.activity import read_audit_log_page
+from app.application.context import ActorContext
+from app.schemas.activity import AuditLogPage
 
 router = APIRouter(prefix="/admin/audit-logs", tags=["audit"])
 

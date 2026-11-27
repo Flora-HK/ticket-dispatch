@@ -3,7 +3,7 @@ from sqlalchemy import select, text
 from sqlalchemy.exc import OperationalError
 
 from app.core.db import engine
-from app.models import User
+from app.models.identity import User
 
 
 def test_database_sessions_apply_bounded_timeouts() -> None:

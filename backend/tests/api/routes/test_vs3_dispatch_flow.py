@@ -8,7 +8,8 @@ import pytest
 from fastapi.testclient import TestClient
 from sqlmodel import Session, select
 
-from app import crud
+from app.application import identity
+from app.application.dispatch import commands as assignment_service
 from app.core.config import settings
 from app.core.db import engine
 from app.core.seed import (
@@ -20,18 +21,12 @@ from app.core.seed import (
     seed_vs1_demo_data,
 )
 from app.main import app
-from app.models import (
-    Assignment,
-    AuditLog,
-    IdempotencyRecord,
-    Notification,
-    Team,
-    TeamMembership,
-    Ticket,
-    User,
-    UserRole,
-)
-from app.services import assignments as assignment_service
+from app.models.activity import AuditLog, Notification
+from app.models.assignments import Assignment
+from app.models.idempotency import IdempotencyRecord
+from app.models.identity import User, UserRole
+from app.models.teams import Team, TeamMembership
+from app.models.tickets import Ticket
 
 
 @pytest.fixture()
@@ -87,7 +82,7 @@ def _team(session: Session) -> Team:
 
 
 def _user(session: Session, email: str) -> User:
-    user = crud.get_user_by_email(session=session, email=email)
+    user = identity.get_user_by_email(session=session, email=email)
     assert user is not None
     return user
 
@@ -347,10 +342,7 @@ def test_vs3_current_handler_accepts_assignment(
     }
 
     response = client.post(
-        (
-            f"{settings.API_V1_STR}/assignments/"
-            f"{dispatched['assignment']['id']}/accept"
-        ),
+        (f"{settings.API_V1_STR}/assignments/{dispatched['assignment']['id']}/accept"),
         headers={**_handler_headers(client), "Idempotency-Key": key},
         json=body,
     )
@@ -364,10 +356,7 @@ def test_vs3_current_handler_accepts_assignment(
     assert payload["changed_assignment"]["responded_at"] is not None
 
     replay = client.post(
-        (
-            f"{settings.API_V1_STR}/assignments/"
-            f"{dispatched['assignment']['id']}/accept"
-        ),
+        (f"{settings.API_V1_STR}/assignments/{dispatched['assignment']['id']}/accept"),
         headers={**_handler_headers(client), "Idempotency-Key": key},
         json=body,
     )
@@ -400,10 +389,7 @@ def test_vs3_current_handler_completes_accepted_assignment(
         handler_id=handler_id,
     )
     accepted = client.post(
-        (
-            f"{settings.API_V1_STR}/assignments/"
-            f"{dispatched['assignment']['id']}/accept"
-        ),
+        (f"{settings.API_V1_STR}/assignments/{dispatched['assignment']['id']}/accept"),
         headers={**handler_headers, "Idempotency-Key": _idempotency_key()},
         json={
             "expected_ticket_version": 2,
@@ -468,10 +454,7 @@ def test_vs3_submitter_closes_completed_ticket(
         handler_id=handler_id,
     )
     accepted = client.post(
-        (
-            f"{settings.API_V1_STR}/assignments/"
-            f"{dispatched['assignment']['id']}/accept"
-        ),
+        (f"{settings.API_V1_STR}/assignments/{dispatched['assignment']['id']}/accept"),
         headers={**handler_headers, "Idempotency-Key": _idempotency_key()},
         json={
             "expected_ticket_version": 2,
@@ -562,10 +545,7 @@ def test_vs3_full_manual_flow_reaches_closed_state(
     ]
 
     accepted = client.post(
-        (
-            f"{settings.API_V1_STR}/assignments/"
-            f"{dispatched['assignment']['id']}/accept"
-        ),
+        (f"{settings.API_V1_STR}/assignments/{dispatched['assignment']['id']}/accept"),
         headers={**handler_headers, "Idempotency-Key": _idempotency_key()},
         json={
             "expected_ticket_version": 2,
@@ -788,10 +768,7 @@ def test_vs3_assignment_actions_enforce_identity_and_visibility(
     )
 
     other_handler = client.post(
-        (
-            f"{settings.API_V1_STR}/assignments/"
-            f"{dispatched['assignment']['id']}/accept"
-        ),
+        (f"{settings.API_V1_STR}/assignments/{dispatched['assignment']['id']}/accept"),
         headers={
             **_handler_headers(client, 1),
             "Idempotency-Key": _idempotency_key(),
@@ -805,10 +782,7 @@ def test_vs3_assignment_actions_enforce_identity_and_visibility(
     assert other_handler.json()["error"]["code"] == "ASSIGNMENT_NOT_FOUND"
 
     visible_non_assignee = client.post(
-        (
-            f"{settings.API_V1_STR}/assignments/"
-            f"{dispatched['assignment']['id']}/accept"
-        ),
+        (f"{settings.API_V1_STR}/assignments/{dispatched['assignment']['id']}/accept"),
         headers={
             **_submitter_headers(client),
             "Idempotency-Key": _idempotency_key(),

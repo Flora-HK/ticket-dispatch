@@ -8,21 +8,18 @@ import sqlalchemy as sa
 from sqlalchemy.exc import IntegrityError
 from sqlmodel import Session, select
 
-from app import crud
-from app.models import (
-    Assignment,
-    AuditLog,
-    IdempotencyRecord,
-    Notification,
-    Team,
-    Ticket,
-    User,
-    UserCreate,
-)
+from app.application import identity, organization
+from app.models.activity import AuditLog, Notification
+from app.models.assignments import Assignment
+from app.models.idempotency import IdempotencyRecord
+from app.models.identity import User
+from app.models.teams import Team
+from app.models.tickets import Ticket
+from app.schemas.identity import UserCreate
 
 
 def _create_user(session: Session, email: str = "dm3@example.com") -> User:
-    return crud.create_user(
+    return identity.create_user(
         session=session,
         user_create=UserCreate(email=email, password="changethis-password"),
     )
@@ -221,7 +218,7 @@ def test_dm3_audit_detail_defaults_to_empty_json(clean_db: Session) -> None:
 def test_dm3_duplicate_assignment_notification_is_rejected(clean_db: Session) -> None:
     submitter = _create_user(clean_db, "submitter@example.com")
     handler = _create_user(clean_db, "handler@example.com")
-    team = crud.create_team(session=clean_db, name="审计通知团队")
+    team = organization.create_team(session=clean_db, name="审计通知团队")
     ticket, assignment = _create_assignment(
         clean_db,
         submitter=submitter,
@@ -245,7 +242,7 @@ def test_dm3_duplicate_assignment_notification_is_rejected(clean_db: Session) ->
 def test_dm3_unknown_notification_type_is_rejected(clean_db: Session) -> None:
     submitter = _create_user(clean_db, "submitter@example.com")
     handler = _create_user(clean_db, "handler@example.com")
-    team = crud.create_team(session=clean_db, name="通知类型团队")
+    team = organization.create_team(session=clean_db, name="通知类型团队")
     ticket, assignment = _create_assignment(
         clean_db,
         submitter=submitter,
@@ -353,7 +350,7 @@ def test_dm3_idempotency_response_status_is_valid_http_code(clean_db: Session) -
 def test_dm3_governance_records_block_parent_deletion(clean_db: Session) -> None:
     submitter = _create_user(clean_db, "submitter@example.com")
     handler = _create_user(clean_db, "handler@example.com")
-    team = crud.create_team(session=clean_db, name="删除保护团队")
+    team = organization.create_team(session=clean_db, name="删除保护团队")
     ticket, assignment = _create_assignment(
         clean_db,
         submitter=submitter,

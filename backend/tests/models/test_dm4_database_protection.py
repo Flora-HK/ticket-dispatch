@@ -7,12 +7,14 @@ import sqlalchemy as sa
 from sqlalchemy.exc import DBAPIError
 from sqlmodel import Session, select
 
-from app import crud
-from app.models import AuditLog, User, UserCreate
+from app.application import identity
+from app.models.activity import AuditLog
+from app.models.identity import User
+from app.schemas.identity import UserCreate
 
 
 def _create_user(session: Session, email: str = "dm4@example.com") -> User:
-    return crud.create_user(
+    return identity.create_user(
         session=session,
         user_create=UserCreate(email=email, password="changethis-password"),
     )
