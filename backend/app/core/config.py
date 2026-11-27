@@ -33,6 +33,14 @@ class Settings(BaseSettings):
     DB_STATEMENT_TIMEOUT_MS: int = Field(default=15_000, gt=0)
     DB_LOCK_TIMEOUT_MS: int = Field(default=5_000, gt=0)
     DB_IDLE_TRANSACTION_TIMEOUT_MS: int = Field(default=30_000, gt=0)
+    REDIS_URL: str = "redis://localhost:6379/0"
+    REDIS_CONNECT_TIMEOUT_SECONDS: float = Field(default=1.0, gt=0, le=10)
+    REDIS_SOCKET_TIMEOUT_SECONDS: float = Field(default=1.0, gt=0, le=10)
+    LOGIN_RATE_LIMIT_IP_PER_MINUTE: int = Field(default=30, ge=1)
+    LOGIN_RATE_LIMIT_IP_WINDOW_SECONDS: int = Field(default=60, ge=1)
+    LOGIN_RATE_LIMIT_USER_FAILURES: int = Field(default=10, ge=1)
+    LOGIN_RATE_LIMIT_USER_WINDOW_SECONDS: int = Field(default=900, ge=1)
+    TRUSTED_PROXY_CIDRS: str = "127.0.0.1/32,::1/128"
 
     @field_validator("DATABASE_URL", mode="before")
     @classmethod

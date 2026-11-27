@@ -163,14 +163,15 @@ flowchart LR
 | ---------- | ----------------------------------------------------- |
 | 后端       | Python 3.14、FastAPI、SQLModel、Pydantic、Alembic     |
 | 数据库     | PostgreSQL 18                                         |
-| 认证       | JWT、Argon2 / Bcrypt                                  |
+| Redis      | 登录双桶限流、原子 Lua 脚本、fail-open 故障策略       |
+| 认证       | JWT、RBAC、Argon2 / Bcrypt                            |
 | 前端       | React 19、TypeScript 6、Vite 8                        |
 | 路由与状态 | TanStack Router、TanStack Query                       |
 | UI         | Tailwind CSS 4、Radix UI、shadcn 风格组件、Lucide     |
 | API 客户端 | OpenAPI、`@hey-api/openapi-ts`                        |
 | 包管理     | uv（Python workspace）、Bun（前端 workspace）         |
 | 测试       | pytest、Vitest、Testing Library、Playwright、axe-core |
-| 本地服务   | Docker Compose、PostgreSQL、Mailpit、Adminer          |
+| 本地服务   | Docker Compose、PostgreSQL、Redis、Mailpit、Adminer   |
 
 ## 前端设计成果
 
@@ -241,11 +242,13 @@ Copy-Item .env.example .env
 
 同时确认 `frontend/.env` 中的 `VITE_API_URL` 指向本地 FastAPI。README 不展示任何真实密钥、密码、JWT 或数据库连接串；根目录 `.env` 不入库。
 
+容器中的 `TRUSTED_PROXY_CIDRS` 默认覆盖 Docker 私网；部署到其他网络时应收窄为实际反向代理网段。
+
 ### 2. 启动 PostgreSQL 与依赖
 
 ```powershell
 Set-Location E:\Projects\ticket-dispatch
-docker compose up -d db
+docker compose up -d db redis
 uv sync --package app
 bun install
 ```
@@ -419,16 +422,18 @@ Playwright 需要 PostgreSQL、FastAPI 和可用的演示数据。当前仓库�
 
 ### 最近验收基线
 
-2026-11-23 的 Signal Ledger 验收记录：
+2026-11-27 的 F1 后端验收记录：
 
 | 范围                    | 结果                               |
 | ----------------------- | ---------------------------------- |
-| 后端 pytest             | 172 passed                         |
+| 后端 pytest             | 192 passed                         |
+| 后端 coverage           | 92%                                |
 | 前端 Vitest             | 29 passed                          |
-| Playwright              | 74 passed，5 intentionally skipped |
-| axe serious / critical  | 0                                  |
-| Ruff / ty / Pyright     | 通过                               |
+| Playwright              | F1 未重跑；上一轮为 74 passed, 5 skipped |
+| Ruff / ty               | 通过                               |
+| Biome                   | 通过                               |
 | Alembic                 | 无待生成迁移                       |
+| OpenAPI                 | 36 operation，快照一致             |
 | TypeScript + Vite build | 通过                               |
 
 这些数字是特定提交上的验收快照，不是永久性能或容量指标。

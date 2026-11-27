@@ -153,6 +153,8 @@ export default defineConfig({
           env: {
             DATABASE_URL: e2eDatabaseUrl ?? "",
             FRONTEND_HOST: baseURL,
+            LOGIN_RATE_LIMIT_IP_PER_MINUTE: "1000",
+            LOGIN_RATE_LIMIT_USER_FAILURES: "1000",
           },
           url: "http://localhost:8001/api/v1/health/live",
           reuseExistingServer: false,

@@ -53,10 +53,17 @@ def _psycopg_url(url: str) -> str:
 
 TEST_DATABASE_NAME = os.environ.get("TEST_DATABASE_NAME", "app_test")
 TEST_DATABASE_URL = _with_database(_base_database_url(), TEST_DATABASE_NAME)
+TEST_REDIS_URL = os.environ.get(
+    "TEST_REDIS_URL",
+    "redis://127.0.0.1:6379/15",
+)
 
 # app.core.config resolves DATABASE_URL once at import time, so the test
 # database has to be selected before any application module is imported.
 os.environ["DATABASE_URL"] = TEST_DATABASE_URL
+os.environ["REDIS_URL"] = TEST_REDIS_URL
+
+from redis import Redis  # noqa: E402
 
 from app.core.config import settings  # noqa: E402
 from app.core.db import engine, init_db  # noqa: E402
@@ -64,6 +71,23 @@ from app.core.seed import seed_vs1_demo_data  # noqa: E402
 from app.main import app  # noqa: E402
 from tests.utils.user import authentication_token_from_email  # noqa: E402
 from tests.utils.utils import get_superuser_token_headers  # noqa: E402
+
+
+@pytest.fixture(scope="session", autouse=True)
+def redis_test_database() -> Generator[Redis]:
+    client = Redis.from_url(TEST_REDIS_URL, decode_responses=True)
+    assert client.ping()
+    if client.connection_pool.connection_kwargs["db"] != 15:
+        raise RuntimeError("Redis tests must use logical database 15")
+    yield client
+    client.close()
+
+
+@pytest.fixture(autouse=True)
+def clear_redis_test_database(redis_test_database: Redis) -> Generator[None]:
+    redis_test_database.flushdb()
+    yield
+    redis_test_database.flushdb()
 
 
 def _ensure_test_database() -> None:

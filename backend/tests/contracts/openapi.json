@@ -3216,6 +3216,25 @@
               }
             },
             "description": "Request validation failed."
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Too many authentication attempts.",
+            "headers": {
+              "Retry-After": {
+                "description": "Seconds to wait before retrying login.",
+                "schema": {
+                  "minimum": 1.0,
+                  "type": "integer"
+                }
+              }
+            }
           }
         },
         "summary": "Login Access Token",

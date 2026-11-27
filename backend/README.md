@@ -1,6 +1,6 @@
 # Backend · Dispatch Desk
 
-FastAPI 后端负责认证、RBAC、工单状态机、派发策略、PostgreSQL 事务、幂等、通知、时间线与审计。
+FastAPI 后端负责认证、RBAC、登录限流、工单状态机、派发策略、PostgreSQL 事务、幂等、通知、时间线与审计。
 
 项目总览、完整启动流程和测试基线以 [根 README](../README.md) 为准；本文只说明后端目录边界和常用命令。
 
@@ -11,6 +11,7 @@ FastAPI 后端负责认证、RBAC、工单状态机、派发策略、PostgreSQL 
 | `app/api/routes/`  | HTTP 路由、依赖注入、状态码和 OpenAPI 响应         |
 | `app/api/deps.py`  | HTTP 认证依赖、幂等键和角色依赖装配                |
 | `app/application/` | ActorContext、Token 解析和可跨传输层复用的身份用例 |
+| `app/infrastructure/` | Redis 客户端、登录限流等外部基础设施适配       |
 | `app/services/`    | 旧 Service 导入路径的短期兼容外观                  |
 | `app/core/`        | 配置、数据库、安全、统一错误、初始化和演示数据     |
 | `app/models/`      | SQLModel 表、约束、索引和稳定领域枚举              |
@@ -30,6 +31,12 @@ Set-Location .\backend
 ..\.venv\Scripts\python.exe -m alembic upgrade head
 ..\.venv\Scripts\python.exe app\initial_data.py
 ..\.venv\Scripts\python.exe -m uvicorn app.main:app --host 127.0.0.1 --port 8000 --reload
+```
+
+本地运行前还需启动 Redis：
+
+```powershell
+docker compose up -d redis
 ```
 
 后端地址：

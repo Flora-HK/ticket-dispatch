@@ -522,6 +522,10 @@ export type ErrorDetails = {
      */
     assignment_changed?: boolean | null;
     /**
+     * Retryable
+     */
+    retryable?: boolean | null;
+    /**
      * Fields
      */
     fields?: Array<FieldViolation> | null;
@@ -1312,6 +1316,10 @@ export type authLoginAccessTokenErrors = {
      * Request validation failed.
      */
     422: ErrorResponse;
+    /**
+     * Too many authentication attempts.
+     */
+    429: ErrorResponse;
 };
 
 export type authLoginAccessTokenError = authLoginAccessTokenErrors[keyof authLoginAccessTokenErrors];

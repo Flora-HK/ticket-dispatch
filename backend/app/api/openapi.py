@@ -18,6 +18,19 @@ AUTH_ERROR_RESPONSES: dict[int | str, dict[str, Any]] = {
     422: _error_response("Request validation failed."),
 }
 
+LOGIN_ERROR_RESPONSES: dict[int | str, dict[str, Any]] = {
+    **AUTH_ERROR_RESPONSES,
+    429: {
+        **_error_response("Too many authentication attempts."),
+        "headers": {
+            "Retry-After": {
+                "description": "Seconds to wait before retrying login.",
+                "schema": {"type": "integer", "minimum": 1},
+            }
+        },
+    },
+}
+
 RESOURCE_ERROR_RESPONSES: dict[int | str, dict[str, Any]] = {
     **AUTH_ERROR_RESPONSES,
     404: _error_response("The resource does not exist or is not visible."),

@@ -2,6 +2,8 @@ services:
   backend:
     environment:
       DATABASE_URL: postgresql://postgres:${POSTGRES_PASSWORD:?Variable not set}@db:5432/app_e2e
+      LOGIN_RATE_LIMIT_IP_PER_MINUTE: "1000"
+      LOGIN_RATE_LIMIT_USER_FAILURES: "1000"
 
   playwright:
     depends_on:

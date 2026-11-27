@@ -11,6 +11,10 @@ from app.application.context import ActorContext
 from app.core.config import settings
 from app.core.db import engine
 from app.core.errors import APIError
+from app.infrastructure.cache.login_rate_limit import (
+    LoginRateLimiter,
+    login_rate_limiter,
+)
 from app.models.identity import User
 
 reusable_oauth2 = OAuth2PasswordBearer(
@@ -128,6 +132,13 @@ def get_current_admin(current_actor: CurrentActor) -> User:
 
 
 CurrentAdmin = Annotated[User, Depends(get_current_admin)]
+
+
+def get_login_rate_limiter() -> LoginRateLimiter:
+    return login_rate_limiter
+
+
+LoginRateLimiterDep = Annotated[LoginRateLimiter, Depends(get_login_rate_limiter)]
 
 
 def get_current_active_superuser(current_actor: CurrentActor) -> User:
