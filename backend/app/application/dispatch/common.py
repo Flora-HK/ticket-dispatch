@@ -2,7 +2,6 @@
 
 import base64
 import binascii
-import hashlib
 import json
 import uuid
 from datetime import datetime
@@ -12,6 +11,7 @@ from sqlalchemy import func
 from sqlmodel import Session, col, select
 
 from app.application.context import ActorContext
+from app.application.locking import acquire_team_advisory_lock
 from app.application.tickets.common import ticket_visibility_condition
 from app.core.errors import APIError
 from app.models.assignments import Assignment
@@ -41,11 +41,6 @@ def _candidate_load_subquery():
         .group_by(col(Assignment.handler_id))
         .subquery()
     )
-
-
-def _team_lock_id(team_id: uuid.UUID) -> int:
-    digest = hashlib.sha256(f"team:{team_id}".encode()).digest()
-    return int.from_bytes(digest[:8], byteorder="big", signed=True)
 
 
 def _assignment_public(
@@ -164,9 +159,7 @@ def _lock_ticket_for_dispatch(
             code="TICKET_NOT_FOUND",
             message="The ticket does not exist.",
         )
-    session.exec(
-        select(func.pg_advisory_xact_lock(_team_lock_id(ticket_ref.team_id)))
-    ).one()
+    acquire_team_advisory_lock(session=session, team_id=ticket_ref.team_id)
     ticket = session.exec(
         select(Ticket)
         .where(col(Ticket.id) == ticket_id)
@@ -199,9 +192,7 @@ def _lock_ticket_and_assignment(
             message="The assignment does not exist.",
         )
 
-    session.exec(
-        select(func.pg_advisory_xact_lock(_team_lock_id(ticket_ref.team_id)))
-    ).one()
+    acquire_team_advisory_lock(session=session, team_id=ticket_ref.team_id)
     ticket = session.exec(
         select(Ticket)
         .where(col(Ticket.id) == ticket_ref.id)
@@ -249,9 +240,7 @@ def _lock_visible_ticket_for_action(
             code="TICKET_NOT_FOUND",
             message="The ticket does not exist.",
         )
-    session.exec(
-        select(func.pg_advisory_xact_lock(_team_lock_id(ticket_ref.team_id)))
-    ).one()
+    acquire_team_advisory_lock(session=session, team_id=ticket_ref.team_id)
     ticket = session.exec(
         select(Ticket)
         .where(col(Ticket.id) == ticket_id)

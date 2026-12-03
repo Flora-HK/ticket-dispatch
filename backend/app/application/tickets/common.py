@@ -12,6 +12,7 @@ from sqlalchemy import ColumnElement, exists, or_, true
 from sqlmodel import Session, col, select
 
 from app.application.context import ActorContext
+from app.application.locking import acquire_team_advisory_lock
 from app.core.errors import APIError
 from app.models.assignments import Assignment
 from app.models.common import TicketAction, TicketStatus
@@ -99,6 +100,24 @@ def _load_visible_ticket(
     ticket_id: uuid.UUID,
     for_update: bool = False,
 ) -> tuple[Ticket, Team, User]:
+    """读取可见 Ticket；写入时按 Team Advisory → Ticket 行锁并刷新旧对象。"""
+
+    locked_team_id: uuid.UUID | None = None
+    if for_update:
+        locked_team_id = session.exec(
+            select(Ticket.team_id).where(
+                col(Ticket.id) == ticket_id,
+                ticket_visibility_condition(actor),
+            )
+        ).first()
+        if locked_team_id is None:
+            raise APIError(
+                status_code=404,
+                code="TICKET_NOT_FOUND",
+                message="The ticket does not exist.",
+            )
+        acquire_team_advisory_lock(session=session, team_id=locked_team_id)
+
     statement = (
         select(Ticket, Team, User)
         .join(Team, col(Ticket.team_id) == col(Team.id))
@@ -109,7 +128,9 @@ def _load_visible_ticket(
         )
     )
     if for_update:
-        statement = statement.with_for_update(of=Ticket)
+        statement = statement.with_for_update(of=Ticket).execution_options(
+            populate_existing=True
+        )
     row = session.exec(statement).first()
     if row is None:
         raise APIError(
@@ -117,6 +138,8 @@ def _load_visible_ticket(
             code="TICKET_NOT_FOUND",
             message="The ticket does not exist.",
         )
+    if locked_team_id is not None and row[0].team_id != locked_team_id:
+        raise RuntimeError("ticket team changed while acquiring team lock")
     return row[0], row[1], row[2]
 
 
