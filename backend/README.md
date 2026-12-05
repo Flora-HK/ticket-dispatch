@@ -104,3 +104,27 @@ docker compose run --rm backend python -m app.scripts.cleanup_idempotency
 ```
 
 参数错误退出码为 2，清理失败退出码为 1，便于调度系统告警。
+
+## 邮件 Outbox Worker
+
+派发事务会同步写入 `OutboxEvent`；邮件由独立 Worker 至少一次投递。Compose 启动：
+
+```powershell
+docker compose up -d worker
+```
+
+本地单次处理一批事件：
+
+```powershell
+uv run python -m app.scripts.run_outbox_worker --once
+```
+
+查看死信和人工重放：
+
+```powershell
+uv run python -m app.scripts.outbox_admin list-dead --limit 50
+uv run python -m app.scripts.outbox_admin replay <event-id>
+```
+
+Worker 启动时必须具有 `SMTP_HOST` 和 `EMAILS_FROM_EMAIL`。邮件只包含标题、简短消息和
+`FRONTEND_HOST` 工单链接，不包含工单正文、评论或审计详情。

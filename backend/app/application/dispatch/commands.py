@@ -25,6 +25,7 @@ from app.core.errors import APIError
 from app.models.activity import AuditLog, Notification
 from app.models.assignments import Assignment
 from app.models.common import get_datetime_utc
+from app.models.messaging import OutboxEvent
 from app.models.teams import TeamMembership
 from app.schemas.assignments import (
     CandidateRankingEntry,
@@ -390,16 +391,33 @@ def dispatch_ticket(
         session.add(membership)
         session.flush()
 
+        notification = Notification(
+            recipient_id=selected.handler_id,
+            ticket_id=ticket.id,
+            assignment_id=assignment.id,
+            notification_type="ASSIGNMENT_RECEIVED",
+            payload={
+                "title": "你收到一个新工单",
+                "message": f"工单“{ticket.title}”已派发给你。",
+            },
+            created_at=now,
+        )
+        session.add(notification)
+        session.flush()
         session.add(
-            Notification(
-                recipient_id=selected.handler_id,
-                ticket_id=ticket.id,
-                assignment_id=assignment.id,
-                notification_type="ASSIGNMENT_RECEIVED",
+            OutboxEvent(
+                event_type="ASSIGNMENT_RECEIVED",
+                aggregate_type="ASSIGNMENT",
+                aggregate_id=assignment.id,
+                dedup_key=(
+                    f"email:assignment:{assignment.id}:ASSIGNMENT_RECEIVED"
+                ),
                 payload={
-                    "title": "你收到一个新工单",
-                    "message": f"工单“{ticket.title}”已派发给你。",
+                    "notification_id": str(notification.id),
+                    "recipient_id": str(selected.handler_id),
+                    "ticket_id": str(ticket.id),
                 },
+                available_at=now,
                 created_at=now,
             )
         )

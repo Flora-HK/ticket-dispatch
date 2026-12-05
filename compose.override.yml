@@ -78,6 +78,20 @@ services:
       - "8025:8025"
       - "1025:1025"
 
+  worker:
+    build:
+      context: .
+      dockerfile: backend/Dockerfile
+    depends_on:
+      mailpit:
+        condition: service_started
+    environment:
+      FASTAPI_ENV: "development"
+      SMTP_HOST: "mailpit"
+      SMTP_PORT: "1025"
+      SMTP_TLS: "false"
+      FRONTEND_HOST: "http://localhost:5173"
+
   playwright:
     build:
       context: .

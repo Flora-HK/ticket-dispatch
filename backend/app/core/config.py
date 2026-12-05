@@ -36,6 +36,12 @@ class Settings(BaseSettings):
     REDIS_URL: str = "redis://localhost:6379/0"
     REDIS_CONNECT_TIMEOUT_SECONDS: float = Field(default=1.0, gt=0, le=10)
     REDIS_SOCKET_TIMEOUT_SECONDS: float = Field(default=1.0, gt=0, le=10)
+    OUTBOX_WORKER_BATCH_SIZE: int = Field(default=10, ge=1, le=1000)
+    OUTBOX_POLL_INTERVAL_SECONDS: float = Field(default=5.0, gt=0, le=300)
+    OUTBOX_LEASE_SECONDS: int = Field(default=300, gt=0)
+    OUTBOX_MAX_ATTEMPTS: int = Field(default=5, ge=1)
+    OUTBOX_BACKOFF_BASE_SECONDS: int = Field(default=30, gt=0)
+    OUTBOX_BACKOFF_MAX_SECONDS: int = Field(default=3600, gt=0)
     LOGIN_RATE_LIMIT_IP_PER_MINUTE: int = Field(default=30, ge=1)
     LOGIN_RATE_LIMIT_IP_WINDOW_SECONDS: int = Field(default=60, ge=1)
     LOGIN_RATE_LIMIT_USER_FAILURES: int = Field(default=10, ge=1)

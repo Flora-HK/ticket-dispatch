@@ -14,6 +14,8 @@ from app.models.common import (
     DISPATCH_MODES,
     IDEMPOTENCY_RETENTION,
     NOTIFICATION_TYPES,
+    OUTBOX_EVENT_TYPES,
+    OUTBOX_STATUSES,
     ROLE_CODES,
     TICKET_STATUSES,
     TIMELINE_EVENT_TYPES,
@@ -23,6 +25,7 @@ from app.models.common import (
     AuditEntityType,
     AuditOutcome,
     NotificationType,
+    OutboxStatus,
     RoleCode,
     TicketAction,
     TicketStatus,
@@ -31,6 +34,7 @@ from app.models.common import (
 )
 from app.models.idempotency import IdempotencyRecord
 from app.models.identity import User, UserRole
+from app.models.messaging import OutboxEvent
 from app.models.teams import Team, TeamMembership
 from app.models.tickets import Comment, Ticket
 
@@ -44,6 +48,8 @@ __all__ = [
     "DISPATCH_MODES",
     "IDEMPOTENCY_RETENTION",
     "NOTIFICATION_TYPES",
+    "OUTBOX_EVENT_TYPES",
+    "OUTBOX_STATUSES",
     "ROLE_CODES",
     "TICKET_STATUSES",
     "TIMELINE_EVENT_TYPES",
@@ -58,6 +64,8 @@ __all__ = [
     "IdempotencyRecord",
     "Notification",
     "NotificationType",
+    "OutboxEvent",
+    "OutboxStatus",
     "RoleCode",
     "SQLModel",
     "Team",

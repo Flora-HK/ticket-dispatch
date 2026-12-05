@@ -67,6 +67,8 @@ AUDIT_ENTITY_TYPES = (
     "TEAM_MEMBERSHIP",
 )
 NOTIFICATION_TYPES = ("ASSIGNMENT_RECEIVED",)
+OUTBOX_EVENT_TYPES = ("ASSIGNMENT_RECEIVED",)
+OUTBOX_STATUSES = ("PENDING", "DELIVERED", "DEAD_LETTER")
 TIMELINE_EVENT_TYPES = (
     "TICKET_CREATED",
     "COMMENT_CREATED",
@@ -84,6 +86,7 @@ type AuditActorType = Literal["USER", "SYSTEM"]
 type AuditOutcome = Literal["SUCCESS", "FAILED"]
 type AssignmentStrategyCode = Literal["MANUAL", "LEAST_OPEN_TICKET"]
 type NotificationType = Literal["ASSIGNMENT_RECEIVED"]
+type OutboxStatus = Literal["PENDING", "DELIVERED", "DEAD_LETTER"]
 type AuditAction = Literal[
     "TICKET_CREATED",
     "TICKET_UPDATED",

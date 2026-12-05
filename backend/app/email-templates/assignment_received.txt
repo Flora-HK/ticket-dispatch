@@ -1,0 +1,6 @@
+{{ recipient_name }}，您好：
+
+{{ notification_message }}
+
+工单：{{ ticket_title }}
+详情：{{ ticket_url }}
