@@ -57,6 +57,16 @@ def resolve_actor(
             message="The access token is invalid or expired.",
             headers={"WWW-Authenticate": "Bearer"},
         )
+    # 发布兼容期把历史无 ver Token 视为 1；一旦发生撤销事件，版本变化会
+    # 使历史 Token 与普通旧 Token 一样失效。
+    token_auth_version = 1 if token_data.ver is None else token_data.ver
+    if token_auth_version != user.auth_version:
+        raise APIError(
+            status_code=HTTPStatus.UNAUTHORIZED,
+            code="INVALID_TOKEN",
+            message="The access token is invalid or expired.",
+            headers={"WWW-Authenticate": "Bearer"},
+        )
     if not user.is_active:
         raise APIError(
             status_code=HTTPStatus.FORBIDDEN,

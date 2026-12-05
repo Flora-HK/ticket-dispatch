@@ -124,6 +124,8 @@ def replace_user_roles(
                 )
             )
         user.version += 1
+        # 角色集合变化必须撤销该用户全部旧 Token；与其他治理写入同事务提交。
+        user.auth_version += 1
         session.add(user)
         session.flush()
         if _active_admin_count(session) == 0:

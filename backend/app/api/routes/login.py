@@ -77,5 +77,6 @@ def login_access_token(
         access_token=security.create_access_token(
             user.id,
             expires_delta=access_token_expires,
+            auth_version=user.auth_version,
         )
     )

@@ -9,12 +9,26 @@ from app.models.common import get_datetime_utc
 
 
 class User(SQLModel, table=True):
+    __table_args__ = (
+        CheckConstraint(
+            "auth_version >= 1",
+            name="ck_user_auth_version_positive",
+        ),
+    )
+
     email: EmailStr = Field(unique=True, index=True, max_length=255)
     is_active: bool = True
     is_superuser: bool = False
     full_name: str | None = Field(default=None, max_length=255)
     id: uuid.UUID = Field(default_factory=uuid.uuid4, primary_key=True)
     hashed_password: str
+    # 与治理乐观锁 version 分离：它只表示认证事实是否仍被当前 JWT 信任。
+    auth_version: int = Field(
+        default=1,
+        ge=1,
+        nullable=False,
+        sa_column_kwargs={"server_default": text("1")},
+    )
     version: int = Field(
         default=1,
         nullable=False,

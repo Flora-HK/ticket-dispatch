@@ -18,7 +18,7 @@ from app.application.idempotency import (
     finish_idempotent_command,
 )
 from app.core.errors import APIError
-from app.core.security import get_password_hash
+from app.core.security import get_password_hash, verify_password
 from app.models.activity import AuditLog
 from app.models.common import ROLE_CODES
 from app.models.identity import User, UserRole
@@ -233,6 +233,14 @@ def admin_update_user(
                 message="The last active administrator cannot be disabled.",
             )
 
+        status_changed = next_active != user.is_active
+        password_changed = (
+            user_in.password is not None
+            and not verify_password(
+                user_in.password.get_secret_value(),
+                user.hashed_password,
+            )[0]
+        )
         updates: dict[str, object] = {}
         for field in ("email", "full_name", "is_active"):
             value = getattr(user_in, field)
@@ -244,6 +252,9 @@ def admin_update_user(
             )
         user.sqlmodel_update(updates)
         user.version += 1
+        if status_changed or password_changed:
+            # 启停和登录凭据变化统一撤销旧 Token；同一事务只递增一次。
+            user.auth_version += 1
         session.add(user)
         session.flush()
         result = _user_public(session=session, user=user)

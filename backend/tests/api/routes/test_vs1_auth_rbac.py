@@ -92,6 +92,7 @@ def test_vs1_expired_token_returns_401(
         token = security.create_access_token(
             user.id,
             expires_delta=timedelta(seconds=-1),
+            auth_version=user.auth_version,
         )
 
     response = client.get(
@@ -134,36 +135,55 @@ def test_vs1_inactive_user_is_denied_before_write(
         session.commit()
 
 
-def test_vs1_roles_are_not_in_jwt_and_refresh_from_database(
+def test_vs1_role_change_revokes_token_and_refreshes_roles_after_login(
     client: TestClient,
 ) -> None:
     headers = _login(client, VS1_HANDLER_EMAILS[0], VS1_DEMO_PASSWORD)
     token = headers["Authorization"].removeprefix("Bearer ")
     payload = jwt.decode(token, settings.SECRET_KEY, algorithms=[security.ALGORITHM])
-    assert set(payload) == {"exp", "sub"}
+    assert set(payload) == {"exp", "sub", "ver"}
 
     denied = client.get(f"{settings.API_V1_STR}/users", headers=headers)
     assert denied.status_code == 403
     assert denied.json()["error"]["code"] == "ROLE_REQUIRED"
 
+    admin_headers = _login(
+        client,
+        str(settings.FIRST_SUPERUSER),
+        settings.FIRST_SUPERUSER_PASSWORD,
+    )
     with Session(engine) as session:
         user = identity.get_user_by_email(session=session, email=VS1_HANDLER_EMAILS[0])
         assert user is not None
-        identity.ensure_user_role(session=session, user_id=user.id, role_code="ADMIN")
+        user_id = user.id
+        user_version = user.version
 
-    # 同一个 JWT 不重新登录；下一次请求从数据库读取新增 ADMIN 角色。
-    allowed = client.get(f"{settings.API_V1_STR}/users", headers=headers)
+    replaced = client.put(
+        f"{settings.API_V1_STR}/users/{user_id}/roles",
+        headers={**admin_headers, "Idempotency-Key": str(uuid.uuid4())},
+        json={
+            "roles": ["HANDLER", "ADMIN"],
+            "expected_user_version": user_version,
+        },
+    )
+    assert replaced.status_code == 200, replaced.text
+
+    revoked = client.get(f"{settings.API_V1_STR}/users", headers=headers)
+    assert revoked.status_code == 401
+    assert revoked.json()["error"]["code"] == "INVALID_TOKEN"
+
+    fresh_headers = _login(client, VS1_HANDLER_EMAILS[0], VS1_DEMO_PASSWORD)
+    allowed = client.get(f"{settings.API_V1_STR}/users", headers=fresh_headers)
     assert allowed.status_code == 200
-    me = client.get(f"{settings.API_V1_STR}/users/me", headers=headers)
+    me = client.get(f"{settings.API_V1_STR}/users/me", headers=fresh_headers)
     assert set(me.json()["roles"]) == {"ADMIN", "HANDLER"}
 
-    with Session(engine) as session:
-        user = identity.get_user_by_email(session=session, email=VS1_HANDLER_EMAILS[0])
-        assert user is not None
-        admin_role = identity.get_user_role(session=session, user_id=user.id, role_code="ADMIN")
-        assert admin_role is not None
-        session.delete(admin_role)
-        session.commit()
+    cleaned = client.put(
+        f"{settings.API_V1_STR}/users/{user_id}/roles",
+        headers={**admin_headers, "Idempotency-Key": str(uuid.uuid4())},
+        json={"roles": ["HANDLER"], "expected_user_version": user_version + 1},
+    )
+    assert cleaned.status_code == 200, cleaned.text
 
 
 def test_vs1_require_roles_uses_union_of_multiple_roles() -> None:
