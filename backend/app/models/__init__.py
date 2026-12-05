@@ -2,7 +2,7 @@
 
 from sqlmodel import SQLModel
 
-from app.models.activity import AuditLog, Notification
+from app.models.activity import AuditLog, Notification, NotificationStreamCursor
 from app.models.assignments import Assignment
 from app.models.common import (
     ASSIGNMENT_STATUSES,
@@ -63,6 +63,7 @@ __all__ = [
     "Comment",
     "IdempotencyRecord",
     "Notification",
+    "NotificationStreamCursor",
     "NotificationType",
     "OutboxEvent",
     "OutboxStatus",

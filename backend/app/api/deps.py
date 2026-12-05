@@ -95,6 +95,23 @@ def get_current_actor(
 CurrentActor = Annotated[ActorContext, Depends(get_current_actor)]
 
 
+def get_stream_actor(
+    request: Request,
+    token: TokenDep,
+) -> ActorContext:
+    """SSE 只做连接时鉴权，返回前关闭认证 Session。"""
+
+    with Session(engine) as session:
+        return resolve_actor(
+            session=session,
+            token=token,
+            request_id=str(getattr(request.state, "request_id", uuid.uuid4())),
+        )
+
+
+StreamActor = Annotated[ActorContext, Depends(get_stream_actor)]
+
+
 def get_current_user(current_actor: CurrentActor) -> User:
     """兼容现有路由签名；认证和角色加载已经由 ActorContext 完成。"""
 

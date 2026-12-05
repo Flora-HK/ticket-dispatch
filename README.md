@@ -38,7 +38,7 @@ Dispatch Desk 以 **Dispatcher（派单员）** 为主视角，同时为 Submitt
 | 幂等写入     | 关键写操作要求 `Idempotency-Key`                                |
 | 审计         | 关键成功和失败动作写入 `AuditLog`                               |
 | 时间线       | Ticket 创建、评论、派发和状态事件使用脱敏业务摘要               |
-| 通知         | 当前用户只读查询站内通知                                        |
+| 通知         | 当前用户只读查询站内通知，SSE 实时接收新派发                    |
 | 治理         | Admin 管理用户、角色、Team、成员和审计                          |
 | 查询         | Ticket、评论、派发历史、通知、审计均支持 cursor 分页            |
 
@@ -322,7 +322,7 @@ bun run build
 
 ## API 范围
 
-OpenAPI 快照固定为 **27 个 path、36 个 operations**：
+OpenAPI 快照固定为 **28 个 path、37 个 operations**：
 
 | 分组          | Operations | 主要内容                                   |
 | ------------- | ---------: | ------------------------------------------ |
@@ -332,7 +332,7 @@ OpenAPI 快照固定为 **27 个 path、36 个 operations**：
 | Tickets       |          7 | 创建、列表、详情、编辑、关闭、重开、时间线 |
 | Assignments   |          7 | 候选、派发、当前/历史、接受、拒绝、完成    |
 | Comments      |          2 | 评论列表与创建                             |
-| Notifications |          2 | 本人通知列表与详情，只读                   |
+| Notifications |          3 | 本人通知列表、详情与 SSE 实时流            |
 | Audit         |          1 | Admin 审计查询                             |
 | Health        |          2 | live 与 ready                              |
 
@@ -422,18 +422,17 @@ Playwright 需要 PostgreSQL、FastAPI 和可用的演示数据。当前仓库�
 
 ### 最近验收基线
 
-2026-11-27 的 F1 后端验收记录：
+2026-12-05 的 F5 验收记录：
 
 | 范围                    | 结果                               |
 | ----------------------- | ---------------------------------- |
-| 后端 pytest             | 192 passed                         |
-| 后端 coverage           | 92%                                |
-| 前端 Vitest             | 29 passed                          |
-| Playwright              | F1 未重跑；上一轮为 74 passed, 5 skipped |
-| Ruff / ty               | 通过                               |
+| 后端 pytest             | 249 passed                         |
+| 前端 Vitest             | 37 passed                          |
+| Playwright              | 77 passed, 6 skipped               |
+| Ruff / ty / Pyright     | 通过                               |
 | Biome                   | 通过                               |
 | Alembic                 | 无待生成迁移                       |
-| OpenAPI                 | 36 operation，快照一致             |
+| OpenAPI                 | 37 operation，快照一致             |
 | TypeScript + Vite build | 通过                               |
 
 这些数字是特定提交上的验收快照，不是永久性能或容量指标。
@@ -448,7 +447,8 @@ Playwright 需要 PostgreSQL、FastAPI 和可用的演示数据。当前仓库�
 | 生命周期     | 接受/拒绝竞争、完成、关闭/重开、已被替代记录     |
 | 事务         | 通知/审计/幂等失败时整体回滚                     |
 | 数据库       | CHECK、部分唯一索引、外键、AuditLog Trigger      |
-| OpenAPI      | 36 operations、operationId、错误模型和契约快照   |
+| OpenAPI      | 37 operations、operationId、错误模型和契约快照   |
+| 实时通知     | Bearer SSE、Last-Event-ID 重放、心跳、跨实例与客户端去重 |
 | 前端         | 导航角色、URL 筛选、候选比较、人工/自动派发、创建到关闭主链 |
 | 错误恢复     | 409 版本差异、输入保留、422 字段摘要焦点         |
 | 可访问性     | 7 个主要路由 axe serious/critical 扫描           |
@@ -460,8 +460,8 @@ Playwright 需要 PostgreSQL、FastAPI 和可用的演示数据。当前仓库�
 
 明确未实现或未验收：
 
-- 通知只读，没有已读写入、跨用户通知中心、邮件、短信或推送投递。
-- 没有 WebSocket 实时推送，页面通过 TanStack Query 失效和重新请求刷新。
+- 通知没有已读写入、跨用户通知中心或浏览器以外的推送投递。
+- 实时通知只覆盖 `ASSIGNMENT_RECEIVED`；其他业务事件和 WebSocket 双向通信未实现。
 - 没有全文搜索。
 - 没有评论编辑、删除或附件能力。
 - 未完成生产密钥轮换、部署、备份恢复、容量测试和长时间稳定性验证。

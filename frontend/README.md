@@ -64,7 +64,7 @@ bun run seed:demo
 
 ## API 客户端
 
-后端公开 API 固定为 36 个 OpenAPI operations。生成客户端位于 `src/client`，按 tag 生成 `UsersService`、`TicketsService`、`AssignmentsService` 等服务，不在前端手工维护后端 DTO。
+后端公开 API 固定为 37 个 OpenAPI operations。生成客户端位于 `src/client`，按 tag 生成 `UsersService`、`TicketsService`、`AssignmentsService` 等服务，不在前端手工维护后端 DTO。
 
 配置位于 `openapi-ts.config.ts`。后端契约发生变化时，应先更新 OpenAPI 快照，再重新生成客户端，并提交相应类型与服务差异。
 

@@ -3066,6 +3066,53 @@ export type notificationsReadNotificationsResponses = {
 
 export type notificationsReadNotificationsResponse = notificationsReadNotificationsResponses[keyof notificationsReadNotificationsResponses];
 
+export type notificationsStreamNotificationsData = {
+    body?: never;
+    headers?: {
+        /**
+         * Last-Event-Id
+         */
+        'Last-Event-ID'?: string | null;
+    };
+    path?: never;
+    query?: never;
+    url: '/api/v1/notifications/stream';
+};
+
+export type notificationsStreamNotificationsErrors = {
+    /**
+     * Authentication required or token invalid.
+     */
+    401: ErrorResponse;
+    /**
+     * The authenticated user cannot perform this operation.
+     */
+    403: ErrorResponse;
+    /**
+     * The resource does not exist or is not visible.
+     */
+    404: ErrorResponse;
+    /**
+     * Last-Event-ID is invalid or not visible.
+     */
+    422: ErrorResponse;
+    /**
+     * The database is unavailable before streaming starts.
+     */
+    503: ErrorResponse;
+};
+
+export type notificationsStreamNotificationsError = notificationsStreamNotificationsErrors[keyof notificationsStreamNotificationsErrors];
+
+export type notificationsStreamNotificationsResponses = {
+    /**
+     * Current user's notification event stream.
+     */
+    200: string;
+};
+
+export type notificationsStreamNotificationsResponse = notificationsStreamNotificationsResponses[keyof notificationsStreamNotificationsResponses];
+
 export type notificationsReadNotificationDetailData = {
     body?: never;
     path: {

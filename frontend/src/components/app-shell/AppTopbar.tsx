@@ -3,6 +3,7 @@ import { Bell, ChevronRight } from "lucide-react"
 
 import { Button } from "@/components/ui/button"
 import { SidebarTrigger } from "@/components/ui/sidebar"
+import { useNotificationStreamState } from "@/features/notifications/NotificationStreamProvider"
 
 const routeTitles: Array<{ match: RegExp; title: string; parent?: string }> = [
   { match: /^\/tickets\/[^/]+$/, title: "工单详情", parent: "工单" },
@@ -27,13 +28,17 @@ function pageTitle(pathname: string): {
 }
 
 export function AppTopbar() {
+  const { isConnected, newCount } = useNotificationStreamState()
   const pathname = useRouterState({
     select: (state) => state.location.pathname,
   })
   const current = pageTitle(pathname)
 
   return (
-    <header className="sticky top-0 z-20 flex h-14 shrink-0 items-center justify-between gap-3 border-b bg-background/95 px-3 backdrop-blur-sm md:px-5">
+    <header
+      className="sticky top-0 z-20 flex h-14 shrink-0 items-center justify-between gap-3 border-b bg-background/95 px-3 backdrop-blur-sm md:px-5"
+      data-notification-stream={isConnected ? "connected" : "connecting"}
+    >
       <div className="flex min-w-0 items-center gap-2">
         <SidebarTrigger
           aria-label="打开导航"
@@ -52,8 +57,22 @@ export function AppTopbar() {
         </div>
       </div>
       <Button variant="ghost" size="icon" asChild>
-        <Link to="/notifications" aria-label="打开通知">
+        <Link
+          to="/notifications"
+          aria-label={
+            newCount > 0 ? `打开通知，收到 ${newCount} 条新通知` : "打开通知"
+          }
+          className="relative"
+        >
           <Bell className="size-4.5" />
+          {newCount > 0 ? (
+            <span
+              className="absolute -top-1 -right-1 min-w-4 rounded-full bg-destructive px-1 text-center font-sans text-[10px] leading-4 font-semibold text-white"
+              data-testid="notification-badge"
+            >
+              {newCount > 9 ? "9+" : newCount}
+            </span>
+          ) : null}
         </Link>
       </Button>
     </header>
