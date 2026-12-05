@@ -87,3 +87,20 @@ Set-Location E:\Projects\ticket-dispatch\backend
 ```
 
 OpenAPI 契约快照位于 `tests/contracts/openapi.json`。修改公开 API 后，应同步更新契约测试与前端生成客户端。
+
+## 幂等记录清理
+
+过期幂等记录由外部 Cron 或任务调度器执行，不在 Web 进程内启动后台线程。默认每批
+删除 1000 条、单次最多执行 100 批；成功时输出单行 JSON：
+
+```powershell
+uv run python -m app.scripts.cleanup_idempotency --batch-size 1000 --max-batches 100
+```
+
+容器内使用 one-off 任务：
+
+```powershell
+docker compose run --rm backend python -m app.scripts.cleanup_idempotency
+```
+
+参数错误退出码为 2，清理失败退出码为 1，便于调度系统告警。
