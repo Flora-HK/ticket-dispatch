@@ -2,7 +2,14 @@ import uuid
 from datetime import datetime
 from typing import Any
 
-from sqlalchemy import BigInteger, CheckConstraint, Index, UniqueConstraint, text
+from sqlalchemy import (
+    BigInteger,
+    CheckConstraint,
+    Column,
+    Index,
+    UniqueConstraint,
+    text,
+)
 from sqlalchemy.dialects.postgresql import JSONB
 from sqlmodel import Field, SQLModel
 
@@ -134,6 +141,12 @@ class Notification(SQLModel, table=True):
             "recipient_id",
             text("created_at DESC"),
         ),
+        Index(
+            "ix_notification_recipient_stream_position",
+            "recipient_id",
+            "stream_position",
+            unique=True,
+        ),
     )
 
     id: uuid.UUID = Field(default_factory=uuid.uuid4, primary_key=True)
@@ -154,5 +167,42 @@ class Notification(SQLModel, table=True):
     )
     notification_type: str = Field(max_length=50, nullable=False)
     payload: dict[str, Any] = Field(nullable=False, sa_type=JSONB)
+    stream_position: int | None = Field(
+        default=None,
+        sa_column=Column(
+            BigInteger,
+            nullable=False,
+            server_default=text(
+                "nextval('notification_stream_position_seq'::regclass)"
+            ),
+        ),
+    )
     created_at: datetime = Field(default_factory=get_datetime_utc, nullable=False)
     read_at: datetime | None = Field(default=None, nullable=True)
+
+
+class NotificationStreamCursor(SQLModel, table=True):
+    """保存每个通知接收人已经提交的持久流位置。"""
+
+    __tablename__ = "notification_stream_cursor"  # pyright: ignore[reportAssignmentType]
+
+    __table_args__ = (
+        CheckConstraint(
+            "last_position >= 0",
+            name="ck_notification_stream_cursor_position",
+        ),
+    )
+
+    recipient_id: uuid.UUID = Field(
+        foreign_key="user.id",
+        primary_key=True,
+        ondelete="RESTRICT",
+    )
+    last_position: int = Field(
+        default=0,
+        sa_column=Column(
+            BigInteger,
+            nullable=False,
+            server_default=text("0"),
+        ),
+    )

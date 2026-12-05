@@ -707,11 +707,14 @@ def test_vs4_redispatch_notification_failure_rolls_back_supersede(
         handler_id=first_handler_id,
     )
 
-    class BrokenNotification:
-        def __init__(self, **_kwargs: object) -> None:
-            raise RuntimeError("injected notification failure")
+    def broken_notification(**_kwargs: object) -> object:
+        raise RuntimeError("injected notification failure")
 
-    monkeypatch.setattr(assignment_service, "Notification", BrokenNotification)
+    monkeypatch.setattr(
+        assignment_service,
+        "append_assignment_received_notification",
+        broken_notification,
+    )
     with TestClient(app, raise_server_exceptions=False) as failing_client:
         response = failing_client.post(
             f"{settings.API_V1_STR}/tickets/{ticket['id']}/dispatch",

@@ -469,5 +469,5 @@ def test_login_rate_limit_openapi_contract() -> None:
                 if method in {"get", "post", "put", "patch", "delete"}
             ]
         )
-        == 36
+        == 37
     )

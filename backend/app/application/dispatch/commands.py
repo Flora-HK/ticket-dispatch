@@ -4,6 +4,9 @@ import uuid
 
 from sqlmodel import Session, col, select
 
+from app.application.activity.notifications import (
+    append_assignment_received_notification,
+)
 from app.application.context import ActorContext
 from app.application.dispatch.common import (
     _assignment_public,
@@ -22,7 +25,7 @@ from app.application.idempotency import (
     finish_idempotent_command,
 )
 from app.core.errors import APIError
-from app.models.activity import AuditLog, Notification
+from app.models.activity import AuditLog
 from app.models.assignments import Assignment
 from app.models.common import get_datetime_utc
 from app.models.messaging import OutboxEvent
@@ -391,19 +394,15 @@ def dispatch_ticket(
         session.add(membership)
         session.flush()
 
-        notification = Notification(
+        notification = append_assignment_received_notification(
+            session=session,
             recipient_id=selected.handler_id,
             ticket_id=ticket.id,
             assignment_id=assignment.id,
-            notification_type="ASSIGNMENT_RECEIVED",
-            payload={
-                "title": "你收到一个新工单",
-                "message": f"工单“{ticket.title}”已派发给你。",
-            },
+            title="你收到一个新工单",
+            message=f"工单“{ticket.title}”已派发给你。",
             created_at=now,
         )
-        session.add(notification)
-        session.flush()
         session.add(
             OutboxEvent(
                 event_type="ASSIGNMENT_RECEIVED",

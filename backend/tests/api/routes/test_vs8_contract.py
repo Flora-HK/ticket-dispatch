@@ -71,6 +71,10 @@ EXPECTED_OPERATIONS = {
     ("GET", "/api/v1/notifications"): "notifications-read_notifications",
     (
         "GET",
+        "/api/v1/notifications/stream",
+    ): "notifications-stream_notifications",
+    (
+        "GET",
         "/api/v1/notifications/{notification_id}",
     ): "notifications-read_notification_detail",
     ("GET", "/api/v1/health/live"): "health-read_liveness",
@@ -114,7 +118,7 @@ def test_vs8_health_ready_reports_database_failure(client: TestClient) -> None:
     assert response.json()["error"]["code"] == "SERVICE_UNAVAILABLE"
 
 
-def test_vs8_openapi_is_frozen_to_36_typed_operations() -> None:
+def test_vs8_openapi_is_frozen_to_37_typed_operations() -> None:
     spec = app.openapi()
     operations = {
         (method.upper(), path): operation
@@ -126,7 +130,7 @@ def test_vs8_openapi_is_frozen_to_36_typed_operations() -> None:
         key: operation["operationId"]
         for key, operation in operations.items()
     } == EXPECTED_OPERATIONS
-    assert len(operations) == 36
+    assert len(operations) == 37
 
     assert spec["components"]["securitySchemes"]["OAuth2PasswordBearer"] == {
         "type": "oauth2",

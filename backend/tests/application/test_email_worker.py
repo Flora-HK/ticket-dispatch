@@ -98,8 +98,8 @@ def _create_pending_event() -> uuid.UUID:
 
 @pytest.mark.usefixtures("clean_db")
 def test_f4_worker_sends_email_and_marks_delivered() -> None:
-    now = datetime(2026, 12, 5, 12, 0, tzinfo=UTC)
     event_id = _create_pending_event()
+    now = datetime.now(UTC)
     claim = claim_outbox_events(
         session_factory=_session_factory,
         worker_id="worker-a",
@@ -137,8 +137,8 @@ def test_f4_worker_sends_email_and_marks_delivered() -> None:
 
 @pytest.mark.usefixtures("clean_db")
 def test_f4_worker_sender_failure_returns_event_to_retry() -> None:
-    now = datetime(2026, 12, 5, 12, 0, tzinfo=UTC)
     event_id = _create_pending_event()
+    now = datetime.now(UTC)
     claim = claim_outbox_events(
         session_factory=_session_factory,
         worker_id="worker-a",
@@ -171,8 +171,8 @@ def test_f4_worker_sender_failure_returns_event_to_retry() -> None:
 
 @pytest.mark.usefixtures("clean_db")
 def test_f4_worker_batch_reports_delivery_summary() -> None:
-    now = datetime(2026, 12, 5, 12, 0, tzinfo=UTC)
     _create_pending_event()
+    now = datetime.now(UTC)
     sender = RecordingSender()
 
     summary = process_outbox_batch(

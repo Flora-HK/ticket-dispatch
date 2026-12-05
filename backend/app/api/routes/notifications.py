@@ -1,10 +1,20 @@
 import uuid
 from datetime import datetime
+from typing import Annotated, Any
 
-from fastapi import APIRouter, Query
+from fastapi import APIRouter, Header, Query, Request
+from fastapi.responses import StreamingResponse
+from sqlalchemy.exc import SQLAlchemyError
+from starlette.concurrency import run_in_threadpool
 
-from app.api.deps import CurrentActor, SessionDep
+from app.api.deps import CurrentActor, SessionDep, StreamActor
+from app.api.notification_stream import (
+    notification_event_stream,
+    open_notification_stream_position,
+)
+from app.api.openapi import _error_response
 from app.application.activity import read_notification, read_notification_page
+from app.core.errors import APIError
 from app.schemas.activity import NotificationPage, NotificationPublic
 
 router = APIRouter(prefix="/notifications", tags=["notifications"])
@@ -32,6 +42,61 @@ def read_notifications(
         cursor=cursor,
         limit=limit,
         sort=sort,
+    )
+
+
+@router.get(
+    "/stream",
+    response_class=StreamingResponse,
+    responses={
+        200: {
+            "description": "Current user's notification event stream.",
+            "content": {
+                "text/event-stream": {
+                    "schema": {"type": "string"},
+                }
+            },
+        },
+        422: _error_response("Last-Event-ID is invalid or not visible."),
+        503: _error_response(
+            "The database is unavailable before streaming starts."
+        ),
+    },
+)
+async def stream_notifications(
+    request: Request,
+    current_actor: StreamActor,
+    last_event_id: Annotated[
+        str | None,
+        Header(alias="Last-Event-ID"),
+    ] = None,
+) -> StreamingResponse:
+    """推送当前用户的新派发通知，并按 Last-Event-ID 补齐遗漏事件。"""
+
+    try:
+        after_position = await run_in_threadpool(
+            open_notification_stream_position,
+            actor=current_actor,
+            last_event_id=last_event_id,
+        )
+    except SQLAlchemyError as exc:
+        raise APIError(
+            status_code=503,
+            code="SERVICE_UNAVAILABLE",
+            message="The service database is unavailable.",
+        ) from exc
+    headers: dict[str, Any] = {
+        "Cache-Control": "no-cache",
+        "X-Accel-Buffering": "no",
+    }
+    return StreamingResponse(
+        notification_event_stream(
+            request=request,
+            actor=current_actor,
+            after_position=after_position,
+        ),
+        media_type="text/event-stream",
+        headers=headers,
     )
 
 

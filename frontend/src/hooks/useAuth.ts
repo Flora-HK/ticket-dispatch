@@ -7,6 +7,7 @@ import {
   type UserPublic,
   UsersService,
 } from "@/client"
+import { clearAllLastEventIds } from "@/features/notifications/notification-stream"
 import { handleError } from "@/utils"
 import useCustomToast from "./useCustomToast"
 
@@ -43,6 +44,7 @@ const useAuth = () => {
 
   const logout = () => {
     localStorage.removeItem("access_token")
+    clearAllLastEventIds()
     queryClient.clear()
     navigate({ to: "/login" })
   }

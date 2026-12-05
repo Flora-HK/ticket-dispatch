@@ -1,6 +1,7 @@
 import { test } from "@playwright/test"
 
 import { apiBaseUrl, firstSuperuser, firstSuperuserPassword } from "./config.ts"
+import { waitForAuthenticatedApp } from "./utils/app.ts"
 
 const pages = [
   ["overview", "/", true],
@@ -27,7 +28,7 @@ for (const [name, path, asDispatcher] of pages) {
     const screenshotProject = testInfo.project.name.replace(/^visual-/, "")
     if (asDispatcher) await signInAsDispatcher(page)
     await page.goto(path)
-    await page.waitForLoadState("networkidle")
+    await waitForAuthenticatedApp(page)
     await page.screenshot({
       path: `playwright/screenshots/${name}-${screenshotProject}.png`,
       fullPage: true,
@@ -40,7 +41,7 @@ test("capture dark overview", async ({ page }, testInfo) => {
   await signInAsDispatcher(page)
   await page.evaluate(() => localStorage.setItem("vite-ui-theme", "dark"))
   await page.reload()
-  await page.waitForLoadState("networkidle")
+  await waitForAuthenticatedApp(page)
   await page.screenshot({
     path: `playwright/screenshots/overview-dark-${screenshotProject}.png`,
     fullPage: true,
@@ -64,7 +65,7 @@ test("capture ticket detail", async ({ page, request }, testInfo) => {
 
   await signInAsDispatcher(page)
   await page.goto(`/tickets/${ticket.id}`)
-  await page.waitForLoadState("networkidle")
+  await waitForAuthenticatedApp(page)
   await page.screenshot({
     path: `playwright/screenshots/ticket-detail-${screenshotProject}.png`,
     fullPage: true,

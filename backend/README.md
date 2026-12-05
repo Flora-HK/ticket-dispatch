@@ -128,3 +128,16 @@ uv run python -m app.scripts.outbox_admin replay <event-id>
 
 Worker 启动时必须具有 `SMTP_HOST` 和 `EMAILS_FROM_EMAIL`。邮件只包含标题、简短消息和
 `FRONTEND_HOST` 工单链接，不包含工单正文、评论或审计详情。
+
+## SSE 实时通知
+
+`GET /api/v1/notifications/stream` 使用 Bearer JWT 推送当前用户的新
+`ASSIGNMENT_RECEIVED` 通知。支持可选 `Last-Event-ID` 重放、可配置心跳和跨实例数据库轮询。
+
+相关配置：
+
+- `SSE_POLL_INTERVAL_SECONDS`：默认 1 秒
+- `SSE_HEARTBEAT_SECONDS`：默认 15 秒
+- `SSE_BATCH_SIZE`：默认 100
+
+流请求只在短读事务内访问数据库，不会为连接保留长事务。
