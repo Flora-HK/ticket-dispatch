@@ -32,6 +32,11 @@ services:
       - "5432:5432"
 
   adminer:
+    image: adminer
+    depends_on:
+      - db
+    environment:
+      - ADMINER_DESIGN=pepa-linha-dark
     ports:
       - "8080:8080"
 

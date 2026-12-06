@@ -1,5 +1,6 @@
 {
-  "name": "fastapi-full-stack-template",
+  "name": "dispatch-desk",
+  "version": "1.0.0",
   "private": true,
   "workspaces": [
     "frontend",
