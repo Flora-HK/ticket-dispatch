@@ -5,7 +5,7 @@ services:
       - "127.0.0.1:6379:6379"
 
   proxy:
-    image: traefik:v3.7
+    image: traefik:v3.8
     ports:
       - "80:80"
       - "8090:8080"
